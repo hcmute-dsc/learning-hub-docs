@@ -205,6 +205,7 @@ IX: `(status, position)`, GIN `(tags)`.
 | solution_md | text | [P2] null; lời giải tham khảo đọc từ repo checker **riêng tư** lúc publish (§3.8). API chỉ trả khi member đã hoàn thành bài (SECURITY §2) |
 | mentor_notes_md | text | null; từ `mentor-notes.md` của bài (CONTENT-SPECIFICATION §3.10, learning-hub#43). Chỉ trang review của mentor/admin trả về; nội dung vẫn công khai trong repo track (migration `20261119140000_exercise_mentor_notes`) |
 | requires_review | boolean | not null default false (project mặc định true) |
+| capstone | boolean | not null default false; `capstone: true` trong `exercise.yaml` (CONTENT-SPECIFICATION §3.6): dự án cuối khóa của track, chỉ trên bài `project`, tối đa một bài mỗi track (validator kiểm). Migration `20261201090000_showcase` (learning-hub#140) |
 | position | int | |
 | status, content_version_id, source_path, content_hash, updated_at | | |
 
@@ -613,6 +614,25 @@ IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` �
 | updated_at | timestamptz | |
 
 IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 giờ VN, mỗi ngày một lần, chỉ khi có thông báo chưa đọc mới; địa chỉ là `users.email` của tài khoản active.
+
+### 3.16l `showcase_entries` [P2, learning-hub#140]
+**Mục đích:** trang trưng bày dự án cuối khóa. Khi bài capstone của thành viên được mentor duyệt, thành viên đăng nó lên `/showcase` với mô tả ngắn và link demo (tuỳ chọn), và gỡ xuống bất kỳ lúc nào. Migration `20261201090000_showcase`.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| user_id | uuid | FK → users (restrict) |
+| exercise_id | uuid | FK → exercises (restrict) — bài có `capstone = true` |
+| track_id | uuid | FK → tracks (restrict) — chép từ bài, để lọc theo track không cần join |
+| description | text | not null; CHECK 1–500 ký tự, thành viên tự viết |
+| repo_url | text | not null; CHECK `https://…`, tối đa 500 ký tự — chép từ link của bài nộp **đã duyệt** mới nhất; thành viên không tự nhập |
+| demo_url | text | null; CHECK `https://…`, tối đa 500 ký tự |
+| published_at | timestamptz | default now() |
+| updated_at | timestamptz | |
+| UQ | (user_id, exercise_id) | mỗi thành viên một dự án mỗi capstone; đăng lại là sửa dòng cũ |
+| IX | (track_id, published_at desc), (published_at desc) | danh sách mới nhất, lọc theo track |
+
+Ghi: chỉ module `showcase` đọc/ghi bảng này; nó chỉ đọc `exercises.capstone` và `submissions` đã duyệt. Gỡ dự án là xoá dòng. Thành viên bị khoá hoặc đã xoá không hiện trên trang (dòng vẫn giữ). Link chỉ nhận `https:` (không `javascript:`, `data:`, không `user:pass@`), kiểm cả ở Zod và CHECK. Audit: `showcase.remove` khi admin gỡ dự án của người khác (chủ dự án, track); thành viên tự đăng hay tự gỡ không ghi audit. Đợt (cohort) và bình chọn "dự án được yêu thích" làm ở phần sau của learning-hub#140.
 
 ### 3.16h `weekly_goals`, `vacation_weeks` [MVP-Full, learning-hub#135]
 **Mục đích:** mục tiêu tuần và tuần nghỉ phép (PRD §6.1; migration `20261201020000_weekly_goals`). Tuần đặt tên bằng ngày thứ Hai (giờ VN), kiểu `date`.

@@ -196,6 +196,7 @@ difficulty: easy           # *  easy | medium | hard
 lesson: select-where       # slug lesson liên quan, phải cùng module (tuỳ chọn)
 estimatedMinutes: 20
 requiresReview: false      # mặc định: true nếu type = project, ngược lại false
+capstone: false            # true: dự án cuối khóa của track (chỉ type = project, tối đa một bài mỗi track)
 prerequisites:             # chỉ exercise, dạng <track>/<module>/<slug>; phải hoàn thành trước (DAG, không vòng)
   - sql-30-days/foundations/intro-check
 tags: [select, where]
@@ -206,6 +207,8 @@ spec:                      # *  tuỳ theo type, xem 3.5
 ```
 
 `statement.md` **bắt buộc** cho mọi exercise (kể cả `quiz`).
+
+**Dự án cuối khóa (`capstone`)** ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)): một bài `project` có `capstone: true` là dự án cuối khóa của track. Khi mentor duyệt bài nộp, thành viên được đăng dự án lên trang trưng bày `/showcase` với mô tả ngắn và link demo; link repo là link bài nộp đã duyệt. Validator báo lỗi nếu `capstone: true` nằm trên bài không phải `project`, hoặc một track có hơn một bài capstone. Bài không ghi `capstone` (hay ghi `false`) giữ nguyên `content_hash` như trước khi có trường này.
 
 ### 3.5 `spec` theo loại
 
