@@ -85,6 +85,7 @@ Ký hiệu: PK, FK, UQ (unique), IX (index). Mọi bảng có `created_at timest
 | discord_user_id | text | null, UQ, CHECK chỉ chữ số (snowflake) — [MVP-Full] tài khoản Discord thành viên tự kết nối trong `/settings` (OAuth2 scope `identify`), chỉ để tag trong bài đăng bảng xếp hạng tuần; **không** phải đồng ý lên bảng ([learning-hub#76](https://github.com/hcmute-dsc/learning-hub/issues/76)) |
 | discord_username | text | null — tên Discord lúc kết nối, hiện trong `/settings` |
 | show_achievements | boolean | not null default true — [P2] `false` ẩn huy hiệu và streak trên dashboard và hồ sơ (PRD §6.1, F12) |
+| study_reminders | boolean | not null default true — [MVP-Full] `false` tắt nhắc học lại trong `/settings` (§3.16i, [learning-hub#136](https://github.com/hcmute-dsc/learning-hub/issues/136)) |
 | updated_at, deleted_at | timestamptz | `deleted_at` = xóa mềm |
 
 Quan hệ: 1–N `user_roles`, `enrollments`, `submissions`, …
@@ -418,7 +419,7 @@ Ba bảng kỹ thuật nhỏ, không thuộc domain học tập:
 | --- | --- | --- |
 | `sessions` | `id` (text, token ngẫu nhiên đã băm sha256) PK, `user_id` FK→users cascade, `expires_at`, `last_seen_at`, `user_agent`, `ip` | IX `(user_id)`, IX `(expires_at)` để dọn dẹp |
 | `webhook_deliveries` | `delivery_id` (text) PK — `X-GitHub-Delivery`, `event`, `received_at`, `processed_at` null | chống xử lý trùng; dọn sau 30 ngày |
-| `outbox_events` | `id` bigint identity PK, `type`, `payload jsonb`, `status` (`pending`\|`sent`\|`failed`), `attempts` int, `next_attempt_at`, `last_error` | IX `(status, next_attempt_at)`; hàng đợi thông báo có retry (§3.16f). `type`: `inbox.review_completed`, `inbox.review_requested`, `inbox.track_published`, `email.digest`, `discord.leaderboard_week` (bài đăng bảng xếp hạng tuần, learning-hub#76). `idempotency_key` text null UQ: dòng thứ hai cùng key không được ghi (vd `leaderboard-week:2026-W47`). Các tin Discord khác vẫn gửi thẳng, chưa qua bảng này |
+| `outbox_events` | `id` bigint identity PK, `type`, `payload jsonb`, `status` (`pending`\|`sent`\|`failed`), `attempts` int, `next_attempt_at`, `last_error` | IX `(status, next_attempt_at)`; hàng đợi thông báo có retry (§3.16f). `type`: `inbox.review_completed`, `inbox.review_requested`, `inbox.track_published`, `inbox.study_reminder` (learning-hub#136), `email.digest`, `discord.leaderboard_week` (bài đăng bảng xếp hạng tuần, learning-hub#76). `idempotency_key` text null UQ: dòng thứ hai cùng key không được ghi (vd `leaderboard-week:2026-W47`). Các tin Discord khác vẫn gửi thẳng, chưa qua bảng này |
 | `leaderboard_week_posts` | `week_id` text PK (CHECK `YYYY-Www`), `discord_message_id` text not null (CHECK snowflake), `posted_at`, `updated_at` | [MVP-Full] một dòng mỗi tuần đã đăng bảng xếp hạng lên Discord: giữ id tin để admin sửa bài ("Cập nhật", learning-hub#83). Tin bị xoá trên Discord thì dòng bị xoá cùng dòng outbox của tuần đó để đăng lại |
 
 ### 3.16c `push_subscriptions` [MVP-Full]
@@ -509,13 +510,13 @@ Luồng: domain event → listener ghi `outbox_events` (chỉ id) → worker tro
 | --- | --- | --- |
 | id | uuid | PK (v7) |
 | user_id | uuid | FK → users, on delete cascade |
-| type | text | CHECK `review_completed` \| `review_requested` \| `track_published` \| `review_message` \| `review_thanks` \| `content_report` \| `mentor_assignment` |
-| payload | jsonb | `{title, body, link}`: chữ dựng sẵn lúc ghi, `link` là đường dẫn trong web; đọc chuông không cần join |
+| type | text | CHECK `review_completed` \| `review_requested` \| `track_published` \| `review_message` \| `review_thanks` \| `content_report` \| `mentor_assignment` \| `study_reminder` \| `qa_reply` \| `peer_review` (migration nào thêm loại mới cũng ghi lại đủ danh sách này) |
+| payload | jsonb | `{title, body, link, extra?}`: chữ dựng sẵn lúc ghi, `link` là đường dẫn trong web; `extra` `{label, link}` là link phụ dưới chữ (vd hồ sơ mentor, learning-hub#136); đọc chuông không cần join |
 | source_event_id | bigint | null — dòng `outbox_events` đã sinh ra nó; UQ `(source_event_id, user_id)` nên chạy lại không tạo trùng |
 | read_at | timestamptz | null = chưa đọc |
 | created_at | timestamptz | |
 
-IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác.
+IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor.
 
 `notification_preferences` — lựa chọn email tóm tắt; không có dòng = tắt (mặc định):
 
@@ -552,6 +553,20 @@ PK `(user_id, week_start)`.
 | created_at | timestamptz | |
 
 PK `(user_id, week_start)`; UQ `(user_id, date_trunc('month', week_start))` → một lượt mỗi tháng, hai lần bấm cùng lúc thì một lần bị 409.
+
+### 3.16i `study_reminders` [MVP-Full, learning-hub#136]
+**Mục đích:** nhắc học lại thành viên ngừng học. Migration `20261201030000_study_reminders` (cũng thêm `users.study_reminders` và loại chuông `study_reminder`).
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| user_id | uuid | FK → users, on delete cascade |
+| track_id | uuid | FK → tracks (restrict) — track được nhắc |
+| day | date | ngày giờ VN của lần chạy; UQ `(user_id, day)` |
+| sent_at | timestamptz | default now() |
+| IX | (user_id, track_id) | đọc lịch sử nhắc của mỗi track |
+
+Job hằng ngày trong API (`learning/study-reminders/`, khởi động trong `main.ts`, chạy từ 19:00 giờ VN, kiểm tra mỗi 10 phút). Chọn thành viên `active`, `study_reminders = true`, có enrollment `active` ở track `active`, và 5 ngày không học: không hoàn thành bài học, không nộp bài, không đăng ký track mới. Mỗi người tối đa 1 lời nhắc mỗi ngày, về track học gần nhất; mỗi track tối đa 1 lần mỗi 7 ngày; dừng track đó sau 3 lần nhắc liên tiếp mà thành viên chưa học lại. Quy tắc là pure function trong `reminder-rules.ts`. Ghi dòng `(user_id, day)` trước là "giữ chỗ": khởi động lại hay chạy nhiều tiến trình API cũng không nhắc trùng. Sau đó event `learning.study_reminder_due` → outbox `inbox.study_reminder` → chuông (và email tóm tắt nếu đã bật). Chỉ `StudyReminderRepository` ghi bảng này.
 
 ### 3.17 Phase 2 (chưa migrate)
 - Huy hiệu: đã làm bằng `user_badges` (§3.16d) thay cho thiết kế cũ `achievements` + `user_achievements`.
