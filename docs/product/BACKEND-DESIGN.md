@@ -21,6 +21,7 @@ learning-hub/                  # monorepo (pnpm workspace)
           assessments/         # test_runs, chấm quiz, nhận kết quả CI
           reviews/             # review + comment
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
+          qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
         integrations/
@@ -235,6 +236,11 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /admin/reports` | admin | P2 | `?from=&to=` (ngày giờ VN, gồm cả hai đầu, mặc định thứ Hai tuần này → hôm nay, tối đa 366 ngày; sai → 422) `&track=&cohort=` (`cohort=-` = chưa gắn đợt). Tiến độ theo track + đợt (M1–M8 của TRIAL-P0) và bảng từng người học; người học = ghi danh, không phải admin/mentor; chỉ GitHub login, không email; tính trực tiếp, không lưu ([learning-hub#34](https://github.com/hcmute-dsc/learning-hub/issues/34)) |
 | `GET /admin/reports/export` | admin | P2 | cùng tham số + `table=summary\|members`, `anonymize=true` (login → "Người học 001"); `text/csv` UTF-8 có BOM, ô chữ bắt đầu bằng `= + - @` (cả dạng full-width) được thêm `'` chống CSV injection; ghi audit `report.export` (bảng, bộ lọc, số dòng; không chép dữ liệu) |
 | `POST /content-reports` | đã đăng nhập | MVP-Full | "Báo lỗi nội dung" ([learning-hub#121](https://github.com/hcmute-dsc/learning-hub/issues/121)): `{ target: {kind: lesson\|exercise, id} \| {kind: track_page, track, page: setup\|resources} \| {kind: glossary, track}, category, description ≤ 2000, quote? ≤ 500 }` → 201 `{ id }`. API tra track, tên và commit trong catalog (404 nếu bài không còn publish); tối đa 10 báo cáo/24 giờ/người (429; đếm và ghi dưới advisory lock nên gửi song song cũng không vượt). Schema `createContentReportSchema` |
+| `GET /qa/questions?kind=lesson\|exercise&id=` | đã đăng nhập | P2 | "Hỏi đáp" ([learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139)): câu hỏi dưới bài (tối đa 100; câu hỏi đang mở chưa có trả lời lên trước, rồi mới nhất trước) kèm câu trả lời, `canModerate`, `spoilerHidden`. Dưới bài tập, `body` của câu trả lời là `null` với thành viên chưa hoàn thành bài (trừ câu của chính họ); thành viên không nhận bài đã ẩn. Tác giả chỉ có login, tên, avatar, nhãn Mentor; không email. 404 nếu bài không còn publish |
+| `POST /qa/questions` | đã đăng nhập | P2 | `{ target: {kind, id}, title? ≤ 150, body ≤ 4000 }` → 201 `{ id }`; tối đa 20 câu hỏi + câu trả lời/24 giờ/người (429, đếm dưới advisory lock). Schema `createQuestionSchema` |
+| `POST /qa/questions/{id}/answers` | đã đăng nhập | P2 | `{ body ≤ 4000 }` → 201 `{ id }`; câu hỏi đã ẩn → 404; cùng giới hạn 20/24 giờ; người khác trả lời thì chuông `qa_reply` cho người hỏi (event `qa.answer_posted`) |
+| `PATCH /qa/questions/{id}` | đã đăng nhập | P2 | đúng một trường: `{resolved}` (người hỏi, mentor, admin; lặp lại → 409) hoặc `{hidden}` (mentor, admin; ghi audit `qa.hide`/`qa.unhide`) → 204 |
+| `PATCH /qa/answers/{id}` | đã đăng nhập | P2 | `{helpful}` (người hỏi, mentor, admin) hoặc `{hidden}` (mentor, admin; ghi audit) → 204 |
 | `GET /content-reports?track=&status=` | mentor, admin | MVP-Full | danh sách mới nhất trước (tối đa 200), `counts` theo trạng thái, `options.tracks`, `canCreateIssues`; chỉ GitHub login của người báo, không email |
 | `GET /content-reports/counts?track=` | mentor, admin | MVP-Full | số báo cáo theo trạng thái (trang thống kê track hiện số `open`) |
 | `PATCH /content-reports/{id}` | mentor, admin | MVP-Full | `{status?, staffNote?, updatedAt}` (`updatedAt` = bản người sửa đã thấy); chuyển trạng thái sai, hoặc báo cáo đã bị người khác sửa → 409; đóng (`resolved`/`dismissed`) thì báo chuông cho người gửi; ghi audit `content_report.status` |
