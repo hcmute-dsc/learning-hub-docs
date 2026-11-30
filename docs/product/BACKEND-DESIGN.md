@@ -21,6 +21,8 @@ learning-hub/                  # monorepo (pnpm workspace)
           assessments/         # test_runs, chấm quiz, nhận kết quả CI
           reviews/             # review + comment
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
+          peer-reviews/        # [P2] review chéo bài project (learning-hub#142), peer_reviews
+          qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers
           spaced-review/       # [P2] "Ôn tập 5 phút": review_cards, review_settings
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
@@ -123,8 +125,13 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - Cấu hình (chốt theo học kỳ, không hard-code): `MENTOR_MAX_MENTEES` (mặc định 5, số mentee `active` của một mentor trên mọi track; env của api, có trong `.env.example`), `REVIEW_TARGET_HOURS` (mặc định 72, chỉ là mục tiêu để hiển thị/đo). MVP đọc từ env; sau có thể chuyển thành setting admin.
 - E: `MentorRequested`, `MentorAssigned`, `MentorshipEnded`. D: `users`.
 
+### peer-reviews [P2]
+- **Trách nhiệm:** review chéo bài project (learning-hub#142, DATABASE §3.16k). Thành viên đã có bài được duyệt góp ý theo rubric cho bài cùng bài tập của bạn khác đang chờ mentor. Chỉ góp ý: không đổi bài nộp. Ẩn danh với người nộp; mentor và admin thấy tên.
+- C: `PeerReviewsController`. S: `PeerReviewsService`; luật thuần trong `peer-review-rules.ts` (ai được góp ý/đọc, khớp rubric, ẩn danh, chọn bài để mời, giới hạn 5 góp ý/ngày theo giờ VN).
+- E: `PeerReviewGiven` (`peer_review.given`). D: `submissions` (rubric, người nộp, đã hoàn thành chưa), `users` (tên cho mentor).
+
 ### notifications
-- **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f.
+- **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f. Nhắc học lại (learning-hub#136): `StudyReminderJob` trong `learning` (khởi động trong `main.ts`) phát `learning.study_reminder_due` mang sẵn chữ cần dùng, `InboxListener` ghi outbox `inbox.study_reminder`; notifications không đọc gì của learning. DATABASE §3.16i.
 - C: (P2) `InboxController`, `UnsubscribeController`; [MVP-Full] `PushSubscriptionsController`. S: `NotificationDispatcher`. Port: `NotificationChannel` (adapter Discord + [MVP-Full] `WebPushChannel`, bảng `push_subscriptions`).
 - D: lắng nghe event, `users`.
 
@@ -206,7 +213,11 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /tracks/{slug}/docs/{page}` | đã đăng nhập | MVP-Full | `page` = `setup` \| `resources`: Markdown của trang "Cài đặt"/"Tài liệu thêm" kèm `source` (repo, commit, đường dẫn file). 404 nếu track không có trang đó (learning-hub#44) |
 | `GET /tracks/{slug}/glossary` | đã đăng nhập | MVP-Full | Từ vựng của track (`glossary.yaml`, CONTENT-SPECIFICATION §3.1c): từng từ kèm `anchor`, `see` (từ + anchor) và `lessons` (bài có từ đó trong `terms:`, theo thứ tự đọc), cùng `source` của file. 404 nếu track không có từ điển (learning-hub#106) |
 | `GET /tracks/{slug}/stats?days=` | mentor, admin | P2 | Thống kê một track ([learning-hub#118](https://github.com/hcmute-dsc/learning-hub/issues/118), [#126](https://github.com/hcmute-dsc/learning-hub/issues/126)). `days` ∈ {7, 14, 30, 90}, mặc định 14; giá trị khác → 422. `period` = `days` ngày VN gần nhất (tới hôm nay) kèm `days`; `previous` = `{ period, totals }` của `days` ngày ngay trước đó, để so sánh ("+3 so với kỳ trước"). `totals` (ghi danh, đang học trong kỳ, hoàn thành + %, bài chờ review lúc xem, số review và trung vị giờ review trong kỳ), `progress` (số người học theo tiến độ 0–25, 25–50, 50–75, 75–100% và 100% = xong mọi bài hoặc đã được ghi nhận hoàn thành track); `previous.totals.awaitingReview` vẫn là số bài chờ lúc xem trang (như kỳ này), nên trang không so sánh nó, `funnel` (mỗi chương: số người xong cả chương và số người đã bắt đầu = xong ít nhất một bài; từng bài học rồi bài tập theo thứ tự nội dung: số người đã xong), `hardest` (bài quiz/code có tỉ lệ nộp lần đầu chưa đạt cao nhất; bài chờ review lâu nhất, tối đa 10), `weekly` (12 tuần thứ Hai → Chủ nhật giờ VN: số ghi danh, số người hoạt động), `inactive` (chưa xong, không đánh dấu bài/nộp bài ≥ 7 ngày, hoặc chưa từng hoạt động sau 7 ngày ghi danh: login, tiến độ, hoạt động gần nhất). Người học, "xong" và "bài còn hoạt động" giống `GET /admin/reports`, nên số tổng khớp báo cáo cùng track và `period`. Quyền: mọi mentor và admin xem được mọi track, giống hàng đợi review (#30); member → 403, slug sai hoặc track đã lưu trữ → 404. Schema: `trackStatsSchema` (`packages/shared`) |
-| `POST /tracks/{slug}/enrollments` | member | MVP | idempotent |
+| `POST /tracks/{slug}/enrollments` | member | MVP | idempotent; `{ cohort? }` phải là mã một đợt chưa kết thúc của track (sai → 404, đã kết thúc → 409); đã ghi danh mà gửi mã khác thì chuyển sang đợt đó |
+| `GET /tracks/{slug}/cohort?code=` | đã đăng nhập | MVP-Full | Trang đợt ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)): đợt của người xem; `code` chỉ cho mentor/admin (member mở đợt khác → 403, không có đợt → 404). `{ code, title, track, startsOn, endsOn, week: { phase, week, weeks }, learners, milestones: [{ position, title, moduleTitle, dueOn, reachedPercent, done }], standing: ahead \| on_time \| behind(n) \| null }`; tuần tính từ thứ Hai, giờ VN; không có tên người |
+| `GET /tracks/{slug}/cohort/invite?code=` | đã đăng nhập | MVP-Full | banner link mời: `{ code, title, startsOn, endsOn, joined, ended }`; mã không thuộc track → 404 |
+| `POST /tracks/{slug}/cohort` | đã đăng nhập | MVP-Full | `{ code }` → 204: vào đợt, ghi danh trước nếu cần (cùng kiểm tra như ghi danh kèm `cohort`) |
+| `GET /me/cohorts` | đã đăng nhập | MVP-Full | chip đợt trên Bảng điều khiển và trang track: `[{ trackSlug, code, title, week, next }]` |
 | `GET /me/enrollments` | member | MVP | kèm % tiến độ; `hasSetup` khi track có trang "Cài đặt" |
 | `GET /lessons/{id}` | member | MVP | body Markdown; `terms`: mục từ điển của các từ bài này giới thiệu, theo thứ tự `terms:` (hộp "Từ mới trong bài", chú thích lần đầu) |
 | `PUT /lessons/{id}/progress` | member | MVP | `{status}` |
@@ -229,18 +240,33 @@ Theo tinh thần RFC 9457 (problem+json):
 | `PUT /reviews/{id}/thanks/visibility` | mentor đã review | MVP-Full | `{isPublic}`: hiện/ẩn lời cảm ơn trên hồ sơ; admin cũng không đổi được |
 | `GET /members/{login}/thanks` | thành viên | MVP-Full | lời cảm ơn mentor đã cho hiện, mới nhất trước, tối đa 20 |
 | `GET /mentor/mentees` | mentor | MVP | |
+| `GET /exercises/{id}/peer-review` | đã đăng nhập | P2 | khung "Góp ý cho bạn khác" (learning-hub#142): `{completed, blocker, rubric, doneToday, dailyLimit, candidate}`; `candidate` là một bài nộp `awaiting_review` của người khác cùng bài, ít góp ý nhất rồi cũ nhất, bỏ bài mình đã góp ý; `null` khi không có; `blocker` khi chưa xong bài, không phải project hoặc hết lượt hôm nay |
+| `POST /submissions/{id}/peer-reviews` | đã đăng nhập, đã có bài được duyệt của bài đó | P2 | `{notes: [{criterion, note ≤ 1000}], summary 1–2000}` (`peerReviewSchema`), `notes` đúng các dòng rubric theo thứ tự (sai → 422) → 201; bài của mình hoặc chưa xong bài → 403; bài không còn chờ review, đã góp ý, đủ 5 góp ý hôm nay → 409; báo chuông `peer_review` cho người nộp |
+| `GET /submissions/{id}/peer-reviews` | người nộp, mentor, admin | P2 | góp ý cũ trước; `reviewer` chỉ có khi người xem là mentor/admin và không phải người nộp; 403 với người khác |
 | `POST /admin/mentorship/{id}/assign` | admin | MVP | |
 | `POST /admin/content/sync` | content_maintainer, admin | MVP | `{commitSha?}` → version `draft` + diff; 422 + danh sách lỗi (version `rejected`); không ghi catalog |
 | `POST /admin/content/versions/{id}/publish` | admin | MVP | đọc lại tại commit SHA đã ghim, validate lại, ghi catalog trong 1 giao dịch; 422 nếu không còn hợp lệ |
 | `GET /admin/overview` | admin | MVP-Full | chỉ số đếm: thành viên theo trạng thái, bản publish + số bản nháp, số bài chờ review + bài chờ lâu nhất, hoạt động 7 ngày (đăng nhập, bài nộp, dòng audit); không có tên hay email |
+| `GET /admin/club-digest` | admin | MVP-Full | Bản tin tuần của CLB ([learning-hub#137](https://github.com/hcmute-dsc/learning-hub/issues/137)): `{ weekId, startsAt, endsAt, enabled, state: not_posted|posting|posted, postedAt, updatedAt, note, hiddenUserIds, preview }`, luôn là tuần trước (thứ Hai → thứ Hai, giờ VN). `preview`: ai xong chặng/track (chỉ người bật bảng xếp hạng), track sôi nổi nhất (đếm bài hoàn thành lần đầu), số review và mentor review nhiều nhất |
+| `POST /admin/club-digest/post` | admin | MVP-Full | `{ note ≤ 500, hiddenUserIds ≤ 200 }` → đăng một lần mỗi tuần, không tag ai, mọi chữ qua `escapeDiscord`. 409: chưa cấu hình webhook, không có gì để đăng, hoặc tuần đã đăng; 502: Discord lỗi (dòng bị xoá, đăng lại được). Ghi audit `club_digest.post` (chỉ số người được nêu tên và số người ẩn) |
+| `POST /admin/club-digest/update` | admin | MVP-Full | cùng body → tính lại rồi sửa chính tin cũ. 409 nếu chưa đăng; 404 nếu tin đã bị xoá trên Discord (dòng bị xoá, đăng lại được). Ghi audit `club_digest.update` |
 | `GET /admin/reports` | admin | P2 | `?from=&to=` (ngày giờ VN, gồm cả hai đầu, mặc định thứ Hai tuần này → hôm nay, tối đa 366 ngày; sai → 422) `&track=&cohort=` (`cohort=-` = chưa gắn đợt). Tiến độ theo track + đợt (M1–M8 của TRIAL-P0) và bảng từng người học; người học = ghi danh, không phải admin/mentor; chỉ GitHub login, không email; tính trực tiếp, không lưu ([learning-hub#34](https://github.com/hcmute-dsc/learning-hub/issues/34)) |
 | `GET /admin/reports/export` | admin | P2 | cùng tham số + `table=summary\|members`, `anonymize=true` (login → "Người học 001"); `text/csv` UTF-8 có BOM, ô chữ bắt đầu bằng `= + - @` (cả dạng full-width) được thêm `'` chống CSV injection; ghi audit `report.export` (bảng, bộ lọc, số dòng; không chép dữ liệu) |
 | `POST /content-reports` | đã đăng nhập | MVP-Full | "Báo lỗi nội dung" ([learning-hub#121](https://github.com/hcmute-dsc/learning-hub/issues/121)): `{ target: {kind: lesson\|exercise, id} \| {kind: track_page, track, page: setup\|resources} \| {kind: glossary, track}, category, description ≤ 2000, quote? ≤ 500 }` → 201 `{ id }`. API tra track, tên và commit trong catalog (404 nếu bài không còn publish); tối đa 10 báo cáo/24 giờ/người (429; đếm và ghi dưới advisory lock nên gửi song song cũng không vượt). Schema `createContentReportSchema` |
+| `GET /qa/questions?kind=lesson\|exercise&id=` | đã đăng nhập | P2 | "Hỏi đáp" ([learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139)): câu hỏi dưới bài (tối đa 100; câu hỏi đang mở chưa có trả lời lên trước, rồi mới nhất trước) kèm câu trả lời, `canModerate`, `spoilerHidden`. Dưới bài tập, `body` của câu trả lời là `null` với thành viên chưa hoàn thành bài, trừ câu trả lời của chính họ và câu trả lời cho câu hỏi họ đặt; thành viên không nhận bài đã ẩn. Tác giả chỉ có login, tên, avatar, nhãn Mentor; không email. 404 nếu bài không còn publish |
+| `POST /qa/questions` | đã đăng nhập | P2 | `{ target: {kind, id}, title? ≤ 150, body ≤ 4000 }` → 201 `{ id }`; tối đa 20 câu hỏi + câu trả lời/24 giờ/người (429, đếm dưới advisory lock). Schema `createQuestionSchema` |
+| `POST /qa/questions/{id}/answers` | đã đăng nhập | P2 | `{ body ≤ 4000 }` → 201 `{ id }`; câu hỏi đã ẩn → 404; cùng giới hạn 20/24 giờ; người khác trả lời thì chuông `qa_reply` cho người hỏi (event `qa.answer_posted`) |
+| `PATCH /qa/questions/{id}` | đã đăng nhập | P2 | đúng một trường: `{resolved}` (người hỏi, mentor, admin; lặp lại → 409) hoặc `{hidden}` (mentor, admin; ghi audit `qa.hide`/`qa.unhide`) → 204 |
+| `PATCH /qa/answers/{id}` | đã đăng nhập | P2 | `{helpful}` (người hỏi, mentor, admin) hoặc `{hidden}` (mentor, admin; ghi audit) → 204 |
 | `GET /content-reports?track=&status=` | mentor, admin | MVP-Full | danh sách mới nhất trước (tối đa 200), `counts` theo trạng thái, `options.tracks`, `canCreateIssues`; chỉ GitHub login của người báo, không email |
 | `GET /content-reports/counts?track=` | mentor, admin | MVP-Full | số báo cáo theo trạng thái (trang thống kê track hiện số `open`) |
 | `PATCH /content-reports/{id}` | mentor, admin | MVP-Full | `{status?, staffNote?, updatedAt}` (`updatedAt` = bản người sửa đã thấy); chuyển trạng thái sai, hoặc báo cáo đã bị người khác sửa → 409; đóng (`resolved`/`dismissed`) thì báo chuông cho người gửi; ghi audit `content_report.status` |
 | `POST /content-reports/{id}/github-issue` | mentor, admin | MVP-Full | tạo issue trong repo của track (loại lỗi, mô tả, đoạn trích, link bài, commit; **không** có người báo). Mô tả (Markdown) và đoạn trích đều nằm trong fence `~` dài hơn mọi chuỗi `~` trong chữ (mô tả có info string `markdown`), nên GitHub không render gì của thành viên: không `@mention`, không liên kết `#123`, không HTML, kể cả qua entity như `&commat;` (learning-hub#125: lọc Markdown của GitHub bằng regex không an toàn). Issue có dòng dẫn tới trang Báo lỗi của Learning Hub (`/admin/content-reports?track=<slug>`, chỉ staff) để xem mô tả đã render qua port `IssueTracker`, bằng **GitHub App của org** (`GITHUB_APP_CLIENT_ID`, `GITHUB_APP_PRIVATE_KEY`; token cài đặt chỉ cho repo đó, quyền `issues: write`; thiếu cấu hình → 503, nút bị ẩn). Giữ chỗ trước khi gọi GitHub nên bấm hai lần chỉ có một issue (lần sau 409); đã có issue hoặc báo cáo đã đóng → 409; nội dung local → 422; ghi audit `content_report.issue` |
 | `PUT /admin/users/{id}/roles` | admin | MVP | ghi audit |
+| `GET /admin/cohorts` | admin | MVP-Full | `{ cohorts: [{ id, code, title, track, startsOn, endsOn, members, milestones }], tracks: [{ slug, title, modules }] }` |
+| `POST /admin/cohorts` | admin | MVP-Full | `{ trackSlug, code, title, startsOn, endsOn, milestones: [{ moduleId, title, dueOn }] }` → 204; mã trùng → 409; ngày sai, chương không thuộc track hoặc lặp, hạn ngoài đợt → 422 (liệt kê từng lỗi); ghi audit `cohort.create` |
+| `PUT /admin/cohorts/{id}` | admin | MVP-Full | như trên nhưng không có `trackSlug`, `code`; thay cả danh sách mốc; ghi audit `cohort.update` |
+| `DELETE /admin/cohorts/{id}` | admin | MVP-Full | → 204; đã có người tham gia → 409; ghi audit `cohort.delete` |
 | `GET /admin/mentors` | admin | MVP-Full | "Mentor" ([learning-hub#120](https://github.com/hcmute-dsc/learning-hub/issues/120)): `{ mentors: [{ mentor, tracks: [{slug, title, since}], activeMentees }], tracks }`. Mentor = tài khoản `active` có vai trò `mentor`, kể cả chưa phụ trách track nào; `tracks` là các track đang hoạt động để chọn |
 | `POST /admin/mentors/{mentorId}/tracks` | admin | MVP-Full | `{ trackSlug }` → 204. Track không có hoặc đã lưu trữ → 404; tài khoản không phải mentor đang hoạt động → 409; đã phụ trách track đó → 409; ghi audit `mentor.track_assign` |
 | `DELETE /admin/mentors/{mentorId}/tracks/{slug}` | admin | MVP-Full | → 204, ghi `ended_at` (giữ lịch sử); không đang phụ trách → 404; ghi audit `mentor.track_end` |
@@ -260,6 +286,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /admin/certificates` | admin | P2 | 200 chứng nhận mới nhất, kèm login và lý do thu hồi |
 | `POST /admin/certificates/{code}/revoke` | admin | P2 | `{reason}` 3–280 ký tự; 409 nếu đã thu hồi; ghi audit `certificate.revoke` |
 | `GET /me/achievements` | member | P2 | |
+| `GET /me/weekly-goal` | member | MVP-Full | mục tiêu tuần (PRD §6.1): `target`, `done`, `chain`, tuần nghỉ phép sắp tới, `autoVacations`, `canTakeVacation {current,next}`; `{data:null}` khi tắt thành tích |
+| `PUT /me/weekly-goal` | member | MVP-Full | `{target}` 1–20; áp dụng từ tuần này, không sửa tuần cũ; 403 khi tắt thành tích |
+| `POST /me/weekly-goal/vacation` | member | MVP-Full | `{week: current\|next}`; 409 khi tháng của thứ Hai tuần đó đã dùng lượt (kể cả lượt hệ thống tự dùng) |
+| `DELETE /me/weekly-goal/vacation/{weekStart}` | member | MVP-Full | huỷ tuần nghỉ chưa bắt đầu (trả lại lượt); 409 nếu tuần đã bắt đầu, 404 nếu không có |
 | `GET /me/spaced-review` | member | P2 | buổi ôn hôm nay (tối đa 10 thẻ), tạo thẻ mới cần dùng; câu quiz không kèm đáp án ([learning-hub#141](https://github.com/hcmute-dsc/learning-hub/issues/141)) |
 | `GET /me/spaced-review/summary` | member | P2 | `{enabled, dueCount}` cho widget bảng điều khiển; không ghi gì |
 | `POST /me/spaced-review/cards/{id}/answer` | member | P2 | `{kind:'glossary', remembered}` hoặc `{kind:'quiz', answer}`; trả `{correct, nextDueOn, intervalDays, quiz?}`; thẻ của người khác → 404, sai loại → 422, chưa đến hạn hoặc đã trả lời → 409 |
@@ -272,7 +302,7 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /notifications/unsubscribe` | công khai (token) | P2 | `{token}` từ link email → tắt email tóm tắt; 204 |
 | `POST /me/push-subscriptions` | member | MVP-Full | `{endpoint, keys:{p256dh, auth}}`; upsert theo `endpoint`; 422 nếu host không thuộc danh sách push service |
 | `DELETE /me/push-subscriptions/{id}` | member | MVP-Full | chỉ subscription của mình |
-| `PATCH /me/settings` | member | MVP-Full | `{leaderboardOptIn}` |
+| `PATCH /me/settings` | member | MVP-Full | `{leaderboardOptIn}`, `{studyReminders}` (learning-hub#136) |
 | `GET /leaderboard` | member | MVP-Full | `?term=&cohort=`; top 10 + dòng của người xem; chỉ người opt-in; từ view `v_leaderboard_term` |
 
 Ví dụ:
@@ -301,6 +331,7 @@ HTTP/1.1 202 Accepted
 | `SubmissionPassed/Approved` | submissions | learning (hoàn thành exercise/enrollment) |
 | `Enrolled`, `LessonCompleted`, `TrackCompleted` | learning | audit, notifications (sau này) |
 | `MentorRequested/Assigned` | mentorship | notifications |
+| `PeerReviewGiven` | peer-reviews | notifications (chuông `peer_review` cho người nộp, không nêu người góp ý) |
 | `ContentVersionPublished` | content | notifications, audit |
 | `RoleGranted/Revoked` | users | audit |
 
