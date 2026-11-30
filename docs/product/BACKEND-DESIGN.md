@@ -21,6 +21,7 @@ learning-hub/                  # monorepo (pnpm workspace)
           assessments/         # test_runs, chấm quiz, nhận kết quả CI
           reviews/             # review + comment
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
+          peer-reviews/        # [P2] review chéo bài project (learning-hub#142), peer_reviews
           qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
@@ -122,6 +123,11 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - S: `MentorshipService`, `AssignmentStateMachine` (domain). R: `MentorAssignmentRepository`.
 - Cấu hình (chốt theo học kỳ, không hard-code): `MENTOR_MAX_MENTEES` (mặc định 5, số mentee `active` của một mentor trên mọi track; env của api, có trong `.env.example`), `REVIEW_TARGET_HOURS` (mặc định 72, chỉ là mục tiêu để hiển thị/đo). MVP đọc từ env; sau có thể chuyển thành setting admin.
 - E: `MentorRequested`, `MentorAssigned`, `MentorshipEnded`. D: `users`.
+
+### peer-reviews [P2]
+- **Trách nhiệm:** review chéo bài project (learning-hub#142, DATABASE §3.16k). Thành viên đã có bài được duyệt góp ý theo rubric cho bài cùng bài tập của bạn khác đang chờ mentor. Chỉ góp ý: không đổi bài nộp. Ẩn danh với người nộp; mentor và admin thấy tên.
+- C: `PeerReviewsController`. S: `PeerReviewsService`; luật thuần trong `peer-review-rules.ts` (ai được góp ý/đọc, khớp rubric, ẩn danh, chọn bài để mời, giới hạn 5 góp ý/ngày theo giờ VN).
+- E: `PeerReviewGiven` (`peer_review.given`). D: `submissions` (rubric, người nộp, đã hoàn thành chưa), `users` (tên cho mentor).
 
 ### notifications
 - **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f. Nhắc học lại (learning-hub#136): `StudyReminderJob` trong `learning` (khởi động trong `main.ts`) phát `learning.study_reminder_due` mang sẵn chữ cần dùng, `InboxListener` ghi outbox `inbox.study_reminder`; notifications không đọc gì của learning. DATABASE §3.16i.
@@ -233,6 +239,9 @@ Theo tinh thần RFC 9457 (problem+json):
 | `PUT /reviews/{id}/thanks/visibility` | mentor đã review | MVP-Full | `{isPublic}`: hiện/ẩn lời cảm ơn trên hồ sơ; admin cũng không đổi được |
 | `GET /members/{login}/thanks` | thành viên | MVP-Full | lời cảm ơn mentor đã cho hiện, mới nhất trước, tối đa 20 |
 | `GET /mentor/mentees` | mentor | MVP | |
+| `GET /exercises/{id}/peer-review` | đã đăng nhập | P2 | khung "Góp ý cho bạn khác" (learning-hub#142): `{completed, blocker, rubric, doneToday, dailyLimit, candidate}`; `candidate` là một bài nộp `awaiting_review` của người khác cùng bài, ít góp ý nhất rồi cũ nhất, bỏ bài mình đã góp ý; `null` khi không có; `blocker` khi chưa xong bài, không phải project hoặc hết lượt hôm nay |
+| `POST /submissions/{id}/peer-reviews` | đã đăng nhập, đã có bài được duyệt của bài đó | P2 | `{notes: [{criterion, note ≤ 1000}], summary 1–2000}` (`peerReviewSchema`), `notes` đúng các dòng rubric theo thứ tự (sai → 422) → 201; bài của mình hoặc chưa xong bài → 403; bài không còn chờ review, đã góp ý, đủ 5 góp ý hôm nay → 409; báo chuông `peer_review` cho người nộp |
+| `GET /submissions/{id}/peer-reviews` | người nộp, mentor, admin | P2 | góp ý cũ trước; `reviewer` chỉ có khi người xem là mentor/admin và không phải người nộp; 403 với người khác |
 | `POST /admin/mentorship/{id}/assign` | admin | MVP | |
 | `POST /admin/content/sync` | content_maintainer, admin | MVP | `{commitSha?}` → version `draft` + diff; 422 + danh sách lỗi (version `rejected`); không ghi catalog |
 | `POST /admin/content/versions/{id}/publish` | admin | MVP | đọc lại tại commit SHA đã ghim, validate lại, ghi catalog trong 1 giao dịch; 422 nếu không còn hợp lệ |
@@ -317,6 +326,7 @@ HTTP/1.1 202 Accepted
 | `SubmissionPassed/Approved` | submissions | learning (hoàn thành exercise/enrollment) |
 | `Enrolled`, `LessonCompleted`, `TrackCompleted` | learning | audit, notifications (sau này) |
 | `MentorRequested/Assigned` | mentorship | notifications |
+| `PeerReviewGiven` | peer-reviews | notifications (chuông `peer_review` cho người nộp, không nêu người góp ý) |
 | `ContentVersionPublished` | content | notifications, audit |
 | `RoleGranted/Revoked` | users | audit |
 

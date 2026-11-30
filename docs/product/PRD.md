@@ -231,7 +231,7 @@ F17–F18, runner sandbox nhiều ngôn ngữ (VPS riêng), cohort, tích hợp 
 | ID | Rủi ro / giả định | Giảm thiểu |
 | --- | --- | --- |
 | R1 | Nhóm dev sinh viên rời đi cuối nhiệm kỳ | Tài liệu, ADR, tránh công nghệ lạ, README onboarding |
-| R2 | Thiếu mentor → bài chờ review lâu | Hàng đợi, mentor luân phiên, review ngang hàng (P2); cam kết mentor (số mentor, giới hạn mentee, thời gian review) chốt mỗi học kỳ và cấu hình được |
+| R2 | Thiếu mentor → bài chờ review lâu | Hàng đợi, mentor luân phiên, review ngang hàng (P2, phần đầu đã làm ở learning-hub#142: góp ý chéo theo rubric, ẩn danh với người nộp); cam kết mentor (số mentor, giới hạn mentee, thời gian review) chốt mỗi học kỳ và cấu hình được |
 | R3 | Phụ thuộc GitHub (rate limit/Actions/outage) | Cache nội dung vào DB; nộp bài chịu được trễ; retry |
 | R4 | Nội dung không đủ → nền tảng trống | Import SQL Challenge ngay MVP; ưu tiên 2 track |
 | R5 | Thành viên chưa có GitHub / chưa quen PR | Track Git & GitHub là bài đầu; hỗ trợ bằng mentor |
