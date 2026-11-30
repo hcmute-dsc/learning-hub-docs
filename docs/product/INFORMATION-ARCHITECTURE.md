@@ -127,6 +127,7 @@ Bố cục hai cột (desktop):
   - `self_check`: checklist + đáp án gập + "Tôi đã hoàn thành".
   - `project`: yêu cầu + rubric + dán URL repo/PR.
 - Header: tiêu đề, độ khó, thời lượng, trạng thái (`ExerciseState`), prerequisite chưa đạt (nếu khóa).
+- `project` [P2, learning-hub#142]: dưới lịch sử nộp bài có khung **Góp ý cho bạn khác**, chỉ hiện khi bạn đã có bài được duyệt: một bài của bạn khác đang chờ mentor (link bài, ghi chú), form góp ý theo từng dòng rubric (không bắt buộc) và nhận xét chung, số góp ý hôm nay (tối đa 5). Mỗi lần nộp trong **Lịch sử** có khối **Góp ý chéo** ("Một bạn cùng học", chỉ để tham khảo); trang `/review/[submissionId]` của mentor hiện cùng khối đó kèm tên người góp ý.
 
 ## 7. Trải nghiệm bài nộp (Submission)
 
