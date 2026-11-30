@@ -122,6 +122,11 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - Cấu hình (chốt theo học kỳ, không hard-code): `MENTOR_MAX_MENTEES` (mặc định 5, số mentee `active` của một mentor trên mọi track; env của api, có trong `.env.example`), `REVIEW_TARGET_HOURS` (mặc định 72, chỉ là mục tiêu để hiển thị/đo). MVP đọc từ env; sau có thể chuyển thành setting admin.
 - E: `MentorRequested`, `MentorAssigned`, `MentorshipEnded`. D: `users`.
 
+### showcase
+- **Trách nhiệm:** trang trưng bày dự án cuối khóa ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)): thành viên đăng bài capstone đã được duyệt, sửa, gỡ; admin gỡ được mọi dự án. Bảng `showcase_entries` (DATABASE §3.16h).
+- C: `ShowcaseController`. S: `ShowcaseService`; luật (link repo lấy từ bài nộp đã duyệt, ai được gỡ) là pure function trong `showcase-rules.ts`.
+- E: `ShowcaseEntryRemovedByAdmin` (audit `showcase.remove`). D: chỉ đọc `exercises.capstone` và `submissions` đã duyệt.
+
 ### notifications
 - **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f.
 - C: (P2) `InboxController`, `UnsubscribeController`; [MVP-Full] `PushSubscriptionsController`. S: `NotificationDispatcher`. Port: `NotificationChannel` (adapter Discord + [MVP-Full] `WebPushChannel`, bảng `push_subscriptions`).
@@ -258,6 +263,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /members/{login}/certificates` | đã đăng nhập | P2 | chứng nhận hiện trên hồ sơ (không ẩn, không thu hồi) |
 | `GET /admin/certificates` | admin | P2 | 200 chứng nhận mới nhất, kèm login và lý do thu hồi |
 | `POST /admin/certificates/{code}/revoke` | admin | P2 | `{reason}` 3–280 ký tự; 409 nếu đã thu hồi; ghi audit `certificate.revoke` |
+| `GET /showcase?track=&member=` | đã đăng nhập | P2 | trang trưng bày ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)): `{ filters, options.tracks, entries }`, mới nhất trước (tối đa 200); chỉ track đang hoạt động và thành viên active; mỗi dự án có `canRemove` (chủ dự án hoặc admin). Schema `showcaseQuerySchema` |
+| `GET /showcase/capstones/{exerciseId}` | đã đăng nhập | P2 | `{ repoUrl, entry }` của chính người xem: `repoUrl` = link bài nộp đã duyệt mới nhất (null khi chưa duyệt), `entry` = dự án đã đăng hoặc null. Bài không phải capstone đang hoạt động → 404 |
+| `PUT /showcase/capstones/{exerciseId}` | đã đăng nhập | P2 | `{ description 1–500, demoUrl? }` → `ShowcaseEntry`; đăng hoặc sửa dự án của chính mình. Chưa có bài nộp được duyệt → 409; link chỉ nhận `https://`. Schema `publishShowcaseSchema` |
+| `DELETE /showcase/{id}` | đã đăng nhập | P2 | → 204; chủ dự án hoặc admin (người khác → 403); admin gỡ dự án của người khác thì ghi audit `showcase.remove` |
 | `GET /me/achievements` | member | P2 | |
 | `GET /me/notifications` | member | P2 | 20 mới nhất của mình + `unreadCount` |
 | `GET /me/notifications/unread-count` | member | P2 | `{data:{count}}` cho chuông trên header |
