@@ -529,6 +529,30 @@ IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` �
 
 IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 giờ VN, mỗi ngày một lần, chỉ khi có thông báo chưa đọc mới; địa chỉ là `users.email` của tài khoản active.
 
+### 3.16h `weekly_goals`, `vacation_weeks` [MVP-Full, learning-hub#135]
+**Mục đích:** mục tiêu tuần và tuần nghỉ phép (PRD §6.1; migration `20261201020000_weekly_goals`). Tuần đặt tên bằng ngày thứ Hai (giờ VN), kiểu `date`.
+
+`weekly_goals`: mỗi lần đổi mục tiêu là một dòng của tuần đó; mục tiêu áp dụng từ `week_start` tới dòng kế tiếp, nên đổi không sửa tuần cũ.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| user_id | uuid | FK → users, on delete cascade |
+| week_start | date | thứ Hai của tuần đặt mục tiêu; CHECK `isodow = 1` |
+| target | int | CHECK 1–20 (như `WEEKLY_GOAL_MIN/MAX` trong `packages/shared`) |
+| updated_at | timestamptz | đổi hai lần trong một tuần thì giữ lần sau |
+
+PK `(user_id, week_start)`.
+
+`vacation_weeks`: tuần nghỉ phép thành viên đã xin. Lượt hệ thống tự dùng **không** lưu, tính lại khi đọc.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| user_id | uuid | FK → users, on delete cascade |
+| week_start | date | thứ Hai của tuần nghỉ; CHECK `isodow = 1` |
+| created_at | timestamptz | |
+
+PK `(user_id, week_start)`; UQ `(user_id, date_trunc('month', week_start))` → một lượt mỗi tháng, hai lần bấm cùng lúc thì một lần bị 409.
+
 ### 3.17 Phase 2 (chưa migrate)
 - Huy hiệu: đã làm bằng `user_badges` (§3.16d) thay cho thiết kế cũ `achievements` + `user_achievements`.
 
