@@ -259,6 +259,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /admin/certificates` | admin | P2 | 200 chứng nhận mới nhất, kèm login và lý do thu hồi |
 | `POST /admin/certificates/{code}/revoke` | admin | P2 | `{reason}` 3–280 ký tự; 409 nếu đã thu hồi; ghi audit `certificate.revoke` |
 | `GET /me/achievements` | member | P2 | |
+| `GET /me/weekly-goal` | member | MVP-Full | mục tiêu tuần (PRD §6.1): `target`, `done`, `chain`, tuần nghỉ phép sắp tới, `autoVacations`, `canTakeVacation {current,next}`; `{data:null}` khi tắt thành tích |
+| `PUT /me/weekly-goal` | member | MVP-Full | `{target}` 1–20; áp dụng từ tuần này, không sửa tuần cũ; 403 khi tắt thành tích |
+| `POST /me/weekly-goal/vacation` | member | MVP-Full | `{week: current\|next}`; 409 khi tháng của thứ Hai tuần đó đã dùng lượt (kể cả lượt hệ thống tự dùng) |
+| `DELETE /me/weekly-goal/vacation/{weekStart}` | member | MVP-Full | huỷ tuần nghỉ chưa bắt đầu (trả lại lượt); 409 nếu tuần đã bắt đầu, 404 nếu không có |
 | `GET /me/notifications` | member | P2 | 20 mới nhất của mình + `unreadCount` |
 | `GET /me/notifications/unread-count` | member | P2 | `{data:{count}}` cho chuông trên header |
 | `POST /me/notifications/{id}/read` | member | P2 | 204; id không phải của mình → 404 |

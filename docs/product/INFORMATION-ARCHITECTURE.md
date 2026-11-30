@@ -89,6 +89,7 @@ Khối theo thứ tự ưu tiên:
 4. **Mentor của tôi** — tên, nút nhắn (liên kết Discord), bài đang chờ review. [MVP]
 5. **Gợi ý** — track liên quan chưa enroll. [P2]
 6. **Huy hiệu & streak** (tuỳ chọn, tắt được). [P2]
+   Phía trên: **Mục tiêu tuần** — vòng tiến độ của tuần (giờ VN, từ thứ Hai), số tuần liên tiếp đạt mục tiêu, ô đổi mục tiêu và nút "Nghỉ tuần này / tuần sau"; ẩn cùng công tắc với huy hiệu (PRD §6.1, learning-hub#135). [MVP-Full]
 
 Dashboard mentor (trong `/review` + `/mentor/mentees`): số bài chờ, bài chờ lâu nhất, mentee có hoạt động gần đây/không hoạt động ≥ 14 ngày. [MVP]
 `/review` lọc theo track và mentee qua URL (`?track=&mentee=`, giữ khi tải lại); ô lọc mentee và số "mentee không hoạt động" chỉ hiện khi mentor có mentee `active` trong `mentor_assignments` (E8). "Không hoạt động" = không nộp bài, không có tiến độ bài học trong 14 ngày, tính từ ngày bắt đầu kèm cặp.
