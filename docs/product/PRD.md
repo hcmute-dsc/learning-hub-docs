@@ -85,7 +85,7 @@ Một người có thể có nhiều vai trò. Chi tiết RBAC: SECURITY.md.
 | F15 | Liên kết Google/email trường | P2 |
 | F16 | Bản đồ mentoring đọc từ content repo | P2 |
 | F17 | Runner sandbox nhiều ngôn ngữ (Judge0/Piston hoặc runner tự dựng), trên VPS riêng — không chung VPS với hub | F |
-| F18 | Cohort/Sprint đầy đủ (lịch, deadline), API công khai (nhãn `enrollments.cohort` có từ MVP) | P2/F |
+| F18 | Cohort/Sprint đầy đủ (lịch, deadline), API công khai (nhãn `enrollments.cohort` có từ MVP). Đợt học có mốc tuần và trang tiến độ của đợt: MVP-Full ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)); lọc thống kê track theo đợt làm sau | P2/F |
 | F19 | Chứng nhận hoàn thành track do hub tự cấp: trang/link xác minh được, gồm tên thành viên, track, ngày hoàn thành, phiên bản nội dung (`commit_sha`). Không quy đổi điểm rèn luyện | P2 |
 | F20 | Chấm SQL tự động bằng `sql-checker` trên VPS (PostgreSQL riêng, dataset DSC Shop): nộp câu truy vấn trong app, so với tập kết quả kỳ vọng; chuyển dần 31 bài `self_check` của `sql-30-days` sang chấm tự động (ADR-07) | MVP-Full |
 | F21 | Bảng xếp hạng opt-in theo học kỳ/đợt: reset mỗi kỳ, xếp theo số bài hoàn thành (`self_check` trọng số thấp hơn), không theo tốc độ, top 10 + hạng của mình, không xếp hạng toàn thời gian (ADR-08) | MVP-Full |
