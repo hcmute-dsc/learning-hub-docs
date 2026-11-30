@@ -90,6 +90,7 @@ Một người có thể có nhiều vai trò. Chi tiết RBAC: SECURITY.md.
 | F20 | Chấm SQL tự động bằng `sql-checker` trên VPS (PostgreSQL riêng, dataset DSC Shop): nộp câu truy vấn trong app, so với tập kết quả kỳ vọng; chuyển dần 31 bài `self_check` của `sql-30-days` sang chấm tự động (ADR-07) | MVP-Full |
 | F21 | Bảng xếp hạng opt-in theo học kỳ/đợt: reset mỗi kỳ, xếp theo số bài hoàn thành (`self_check` trọng số thấp hơn), không theo tốc độ, top 10 + hạng của mình, không xếp hạng toàn thời gian (ADR-08) | MVP-Full |
 | F22 | Thông báo Web Push trên trình duyệt (bài được review, yêu cầu review mới cho mentor, track mới publish); Discord là kênh thứ hai; iOS cần "Thêm vào Màn hình chính" | MVP-Full |
+| F23 | "Ôn tập 5 phút": thẻ ôn thuật ngữ của bài đã học và câu quiz cũ trên bảng điều khiển, lặp lại sau 1, 3, 7, 21 ngày, sai thì về 1 ngày; tắt được; không tính vào xếp hạng. Đã làm (learning-hub#141) | P2 |
 
 ### 6.1 F12 — Huy hiệu và streak (chốt 18/11/2026, learning-hub#48)
 

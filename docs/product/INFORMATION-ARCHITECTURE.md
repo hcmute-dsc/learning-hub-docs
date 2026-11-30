@@ -47,6 +47,7 @@ flowchart TD
   MyMentor["me/mentorship"]
   Profile["me/profile"]
   Settings["me/settings"]
+  SpacedReview["spaced-review"]
   Leader["leaderboard"]
   Review["review"]
   ReviewOne["review/submissionId"]
@@ -69,6 +70,7 @@ flowchart TD
   Dash --> MyMentor
   Dash --> Profile --> Settings
   Dash --> Leader
+  Dash --> SpacedReview
   Dash --> Review --> ReviewOne
   Review --> Mentees
   Dash --> AdminUsers
@@ -90,6 +92,7 @@ Khối theo thứ tự ưu tiên:
 5. **Gợi ý** — track liên quan chưa enroll. [P2]
 6. **Huy hiệu & streak** (tuỳ chọn, tắt được). [P2]
    Phía trên: **Mục tiêu tuần** — vòng tiến độ của tuần (giờ VN, từ thứ Hai), số tuần liên tiếp đạt mục tiêu, ô đổi mục tiêu và nút "Nghỉ tuần này / tuần sau"; ẩn cùng công tắc với huy hiệu (PRD §6.1, learning-hub#135). [MVP-Full]
+7. **Ôn tập 5 phút** — số thẻ cần ôn hôm nay và nút "Bắt đầu ôn" tới `/spaced-review`; tắt được ở Cài đặt ([learning-hub#141](https://github.com/hcmute-dsc/learning-hub/issues/141)). Trang ôn hiện tối đa 10 thẻ, từng thẻ một: thuật ngữ (nghĩ nghĩa, bấm "Xem nghĩa", tự chấm "Nhớ" / "Quên") hoặc câu quiz cũ (server chấm, hiện đáp án và giải thích); sau mỗi thẻ ghi ngày ôn lại (1, 3, 7, 21 ngày; quên thì ngày mai). Không tính vào bảng xếp hạng. [P2]
 
 Dashboard mentor (trong `/review` + `/mentor/mentees`): số bài chờ, bài chờ lâu nhất, mentee có hoạt động gần đây/không hoạt động ≥ 14 ngày. [MVP]
 `/review` lọc theo track và mentee qua URL (`?track=&mentee=`, giữ khi tải lại); ô lọc mentee và số "mentee không hoạt động" chỉ hiện khi mentor có mentee `active` trong `mentor_assignments` (E8). "Không hoạt động" = không nộp bài, không có tiến độ bài học trong 14 ngày, tính từ ngày bắt đầu kèm cặp.
@@ -170,3 +173,4 @@ Giải thích 5 bước đóng góp nội dung, liên kết tới `learning-hub-
 - **Thông báo:** công tắc Web Push cho thiết bị hiện tại; danh sách thiết bị đã bật (tên trình duyệt, lần dùng cuối, nút gỡ); sự kiện nhận: bài được review, yêu cầu review mới (mentor), track mới publish; hướng dẫn iOS "Thêm vào Màn hình chính". Discord vẫn là kênh thứ hai.
 - **Bảng xếp hạng:** "Hiện tôi trên bảng xếp hạng" (mặc định tắt).
 - **Nhắc học lại** (learning-hub#136): công tắc trong phần Thông báo, mặc định bật; 5 ngày không học thì chuông nhắc bài tiếp theo.
+- **Ôn tập 5 phút** (`#spaced-review`): "Hiện Ôn tập 5 phút" (mặc định bật). Tắt thì widget biến mất khỏi bảng điều khiển, lịch ôn vẫn giữ (learning-hub#141).

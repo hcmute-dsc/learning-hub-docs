@@ -23,6 +23,7 @@ learning-hub/                  # monorepo (pnpm workspace)
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
           peer-reviews/        # [P2] review chéo bài project (learning-hub#142), peer_reviews
           qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers
+          spaced-review/       # [P2] "Ôn tập 5 phút": review_cards, review_settings
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
         integrations/
@@ -289,6 +290,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `PUT /me/weekly-goal` | member | MVP-Full | `{target}` 1–20; áp dụng từ tuần này, không sửa tuần cũ; 403 khi tắt thành tích |
 | `POST /me/weekly-goal/vacation` | member | MVP-Full | `{week: current\|next}`; 409 khi tháng của thứ Hai tuần đó đã dùng lượt (kể cả lượt hệ thống tự dùng) |
 | `DELETE /me/weekly-goal/vacation/{weekStart}` | member | MVP-Full | huỷ tuần nghỉ chưa bắt đầu (trả lại lượt); 409 nếu tuần đã bắt đầu, 404 nếu không có |
+| `GET /me/spaced-review` | member | P2 | buổi ôn hôm nay (tối đa 10 thẻ), tạo thẻ mới cần dùng; câu quiz không kèm đáp án ([learning-hub#141](https://github.com/hcmute-dsc/learning-hub/issues/141)) |
+| `GET /me/spaced-review/summary` | member | P2 | `{enabled, dueCount}` cho widget bảng điều khiển; không ghi gì |
+| `POST /me/spaced-review/cards/{id}/answer` | member | P2 | `{kind:'glossary', remembered}` hoặc `{kind:'quiz', answer}`; trả `{correct, nextDueOn, intervalDays, quiz?}`; thẻ của người khác → 404, sai loại → 422, chưa đến hạn hoặc đã trả lời → 409 |
+| `GET/PUT /me/spaced-review/settings` | member | P2 | `{enabled}`, mặc định bật |
 | `GET /me/notifications` | member | P2 | 20 mới nhất của mình + `unreadCount` |
 | `GET /me/notifications/unread-count` | member | P2 | `{data:{count}}` cho chuông trên header |
 | `POST /me/notifications/{id}/read` | member | P2 | 204; id không phải của mình → 404 |

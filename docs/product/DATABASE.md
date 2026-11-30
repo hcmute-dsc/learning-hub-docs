@@ -9,7 +9,7 @@
 | --- | --- | --- |
 | Nội dung (đọc là chính) | `tracks`, `modules`, `lessons`, `exercises`, `exercise_prerequisites`, `content_versions` | **Git** (DB là bản sao có chỉ mục; catalog chỉ được ghi khi **publish** một content version, sync chỉ ghi `content_versions`) |
 | Người dùng & quyền | `users`, `roles`, `user_roles`, `approved_emails` | DB |
-| Học tập | `enrollments`, `lesson_progress`, `submissions`, `test_runs` | DB |
+| Học tập | `enrollments`, `lesson_progress`, `submissions`, `test_runs`, `review_cards`, `review_settings` | DB |
 | Mentoring | `mentor_assignments`, `track_mentors`, `reviews`, `review_comments`, `review_thanks`, `content_reports`, `questions`, `answers`, `peer_reviews` | DB |
 | Vận hành | `audit_logs` | DB |
 | Thông báo (MVP-Full) | `push_subscriptions` | DB |
@@ -60,6 +60,8 @@ erDiagram
   users ||--o{ user_badges : "earns (P2)"
   users ||--o{ content_reports : "reports / handles"
   tracks ||--o{ content_reports : "reported in"
+  users ||--o{ review_cards : "reviews (P2)"
+  users ||--o| review_settings : "chooses (P2)"
 ```
 
 Ghi chú: `exercise_prerequisites` là quan hệ tự tham chiếu `exercises`↔`exercises`. Mentor/mentee đều là `users` (hai FK trong `mentor_assignments`).
@@ -398,6 +400,38 @@ Mentor phụ trách một track ([learning-hub#120](https://github.com/hcmute-ds
 | partial UQ | `(track_id, mentor_id) where ended_at is null` | một dòng mở mỗi track/mentor; hai admin bấm cùng lúc → 409 |
 
 IX `(mentor_id)`. Mentor bị thu vai trò `mentor` hoặc bị tạm khóa vẫn giữ dòng mở nhưng không hiện ở `/admin/mentors` và trang track; cấp lại vai trò thì các track hiện lại. Audit: `mentor.track_assign`, `mentor.track_end` (metadata `mentorId`, `mentorLogin`, `track`).
+
+### 3.15c `review_cards`, `review_settings` [P2, learning-hub#141]
+
+**Mục đích:** "Ôn tập 5 phút": thẻ ôn theo khoảng cách cho từng thành viên, lấy từ thuật ngữ (glossary) của bài học đã hoàn thành và câu hỏi của quiz đã hoàn thành. Thẻ được tạo khi thành viên mở `/spaced-review` (widget trên bảng điều khiển chỉ đếm, không ghi). Không tính vào bảng xếp hạng, không tạo submission. Migration `20261201070000_review_cards`.
+
+`review_cards`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK |
+| user_id | uuid | FK → users (cascade) |
+| source_kind | text | check in (`glossary`, `quiz`) |
+| source_id | uuid | `glossary`: id track; `quiz`: id exercise. Không FK (trỏ tới hai bảng); nguồn đã mất thì thẻ không hiện |
+| source_key | text | `glossary`: anchor thuật ngữ; `quiz`: id câu hỏi; check độ dài 1–200 |
+| step | smallint | default 0; check 0–3; chỉ số trong lịch 1, 3, 7, 21 ngày |
+| due_on | date | ngày đến hạn theo giờ VN |
+| last_result | text | null trước lần trả lời đầu; check in (`correct`, `wrong`) |
+| last_reviewed_at | timestamptz | |
+| created_at | timestamptz | default now() |
+| UQ | `(user_id, source_kind, source_id, source_key)` | một thẻ mỗi nguồn; hai tab tạo cùng lúc thì giữ thẻ có trước |
+
+IX `(user_id, due_on)`. Quy tắc lịch (`modules/spaced-review/schedule.ts`, pure function có unit test): trả lời đúng thì chờ khoảng của bước hiện tại (1, 3, 7, rồi 21 ngày mãi) và lên một bước; sai thì về bước 0, ôn lại ngày mai. Mỗi buổi tối đa 10 thẻ: thẻ đến hạn trước (đến hạn lâu nhất trước), thẻ mới chỉ thêm cho đủ 10, tính cả các thẻ đã trả lời trong ngày (giờ VN), nên mở lại trang trong ngày không tạo thêm thẻ mới; xen kẽ thuật ngữ và câu quiz. Chỉ lưu câu trả lời khi thẻ còn đến hạn, nên hai tab không đẩy một thẻ lên hai bước. Câu quiz được chấm ở server bằng cùng quy tắc với lần làm quiz.
+
+`review_settings`: bật/tắt ôn tập.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| user_id | uuid | PK, FK → users (cascade) |
+| enabled | boolean | default true; không có dòng = bật |
+| updated_at | timestamptz | |
+
+Tắt thì ẩn widget trên bảng điều khiển; thẻ và lịch được giữ. Đây là lựa chọn cá nhân nên không ghi Nhật ký.
 
 ### 3.16 `audit_logs` [MVP]
 | Cột | Kiểu | Ghi chú |
