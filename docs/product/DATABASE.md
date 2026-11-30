@@ -10,7 +10,7 @@
 | Nội dung (đọc là chính) | `tracks`, `modules`, `lessons`, `exercises`, `exercise_prerequisites`, `content_versions` | **Git** (DB là bản sao có chỉ mục; catalog chỉ được ghi khi **publish** một content version, sync chỉ ghi `content_versions`) |
 | Người dùng & quyền | `users`, `roles`, `user_roles`, `approved_emails` | DB |
 | Học tập | `enrollments`, `lesson_progress`, `submissions`, `test_runs` | DB |
-| Mentoring | `mentor_assignments`, `track_mentors`, `reviews`, `review_comments`, `review_thanks`, `content_reports` | DB |
+| Mentoring | `mentor_assignments`, `track_mentors`, `reviews`, `review_comments`, `review_thanks`, `content_reports`, `questions`, `answers` | DB |
 | Vận hành | `audit_logs` | DB |
 | Thông báo (MVP-Full) | `push_subscriptions` | DB |
 | Thông báo trong app (P2, F13) | `notifications`, `notification_preferences` | DB |
@@ -500,6 +500,39 @@ Ghi: chỉ `CertificatesRepository` (module `certificates`) đọc/ghi bảng n�
 
 Ghi: chỉ module `content-reports` đọc/ghi bảng này. Trình duyệt chỉ gửi id; track, tên và commit do API tra trong catalog. Đổi trạng thái hay ghi chú dùng `update … where status = <cũ> and updated_at = <bản người sửa đã thấy>` nên hai người sửa cùng lúc thì một người nhận 409 và người báo chỉ nhận một thông báo. Giới hạn 10 báo cáo/24 giờ: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người báo. Chuyển trạng thái hợp lệ: `open` ⇄ `in_progress`, hai trạng thái này → `resolved`/`dismissed`, đã đóng thì chỉ mở lại về `open`. Audit: `content_report.status` (track, từ → sang), `content_report.issue` (repo, link); không chép nội dung báo cáo.
 
+### 3.16j `questions`, `answers` [P2, learning-hub#139]
+**Mục đích:** "Hỏi đáp" công khai dưới mỗi bài học và bài tập: thành viên hỏi, trả lời, đánh dấu đã giải quyết và câu trả lời hữu ích; mentor và admin ẩn bài vi phạm. Migration `20261201050000_lesson_questions`.
+
+`questions`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| author_id | uuid | FK → users (restrict) |
+| track_id | uuid | FK → tracks (restrict) — track của bài, chép vào để đếm câu hỏi theo track |
+| target_kind | text | CHECK `lesson` \| `exercise` |
+| target_id | uuid | id bài học hoặc bài tập (API kiểm bài còn publish) |
+| title | text | null; CHECK 1–150 ký tự |
+| body | text | Markdown; CHECK 1–4000 ký tự |
+| status | text | default `open`; CHECK `open` \| `resolved` \| `hidden` (`hidden` do mentor/admin ẩn; hiện lại thì về `open`) |
+| created_at, updated_at | timestamptz | |
+| IX | (target_kind, target_id, created_at desc), (track_id, status), (author_id, created_at desc) | danh sách dưới bài; câu hỏi đang mở theo track; giới hạn đăng/24 giờ |
+
+`answers`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| question_id | uuid | FK → questions (cascade) |
+| author_id | uuid | FK → users (restrict) |
+| body | text | Markdown; CHECK 1–4000 ký tự |
+| hidden | boolean | default false — mentor/admin ẩn |
+| helpful | boolean | default false — người hỏi hoặc mentor/admin đánh dấu hữu ích |
+| created_at, updated_at | timestamptz | |
+| IX | (question_id, created_at), (author_id, created_at desc) | |
+
+Ghi: chỉ module `qa` đọc/ghi hai bảng này. **Che đáp án:** dưới bài tập, API không gửi nội dung câu trả lời cho thành viên chưa hoàn thành bài đó, trừ câu trả lời của chính họ và câu trả lời cho câu hỏi họ đặt; mentor và admin luôn thấy. Thành viên không thấy bài đã ẩn; staff thấy, có nhãn "Đã ẩn". Giới hạn 20 bài (câu hỏi + câu trả lời)/24 giờ/người: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người đăng. Đổi trạng thái câu hỏi dùng `update … where status = <cũ>` nên hai lần bấm cùng lúc chỉ một lần thành công (lần kia 409). Audit: `qa.hide`, `qa.unhide` (loại bài, id, track); không chép nội dung bài.
+
 ### 3.16f `notifications`, `notification_preferences` [P2, F13]
 **Mục đích:** chuông thông báo trong app và email tóm tắt tuỳ chọn (learning-hub#49). Migration `20261119120000_notifications`.
 
@@ -517,7 +550,7 @@ Luồng: domain event → listener ghi `outbox_events` (chỉ id) → worker tro
 | read_at | timestamptz | null = chưa đọc |
 | created_at | timestamptz | |
 
-IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor.
+IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor. `qa_reply` → người hỏi, khi người khác trả lời câu hỏi của họ dưới bài học/bài tập (learning-hub#139, migration `20261201050000_lesson_questions`); chuông không chép nội dung câu trả lời (có thể chứa lời giải), link tới `/<lessons|exercises>/<id>#q-<id câu hỏi>`.
 
 `notification_preferences` — lựa chọn email tóm tắt; không có dòng = tắt (mặc định):
 
