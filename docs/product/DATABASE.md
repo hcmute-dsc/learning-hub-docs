@@ -48,6 +48,9 @@ erDiagram
   tracks |o--o{ mentor_assignments : "scoped to"
   users ||--o{ track_mentors : "looks after"
   tracks ||--o{ track_mentors : "looked after by"
+  tracks ||--o{ cohorts : "run as"
+  cohorts ||--o{ cohort_milestones : "has"
+  modules ||--o{ cohort_milestones : "due in"
   users ||--o{ audit_logs : acts
   users ||--o{ certificates : "earns (P2)"
   tracks ||--o{ certificates : "certified in (P2)"
@@ -82,7 +85,7 @@ Ký hiệu: PK, FK, UQ (unique), IX (index). Mọi bảng có `created_at timest
 | discord_user_id | text | null, UQ, CHECK chỉ chữ số (snowflake) — [MVP-Full] tài khoản Discord thành viên tự kết nối trong `/settings` (OAuth2 scope `identify`), chỉ để tag trong bài đăng bảng xếp hạng tuần; **không** phải đồng ý lên bảng ([learning-hub#76](https://github.com/hcmute-dsc/learning-hub/issues/76)) |
 | discord_username | text | null — tên Discord lúc kết nối, hiện trong `/settings` |
 | show_achievements | boolean | not null default true — [P2] `false` ẩn huy hiệu và streak trên dashboard và hồ sơ (PRD §6.1, F12) |
-| study_reminders | boolean | not null default true — [MVP-Full] `false` tắt nhắc học lại trong `/settings` (§3.16h, [learning-hub#136](https://github.com/hcmute-dsc/learning-hub/issues/136)) |
+| study_reminders | boolean | not null default true — [MVP-Full] `false` tắt nhắc học lại trong `/settings` (§3.16i, [learning-hub#136](https://github.com/hcmute-dsc/learning-hub/issues/136)) |
 | updated_at, deleted_at | timestamptz | `deleted_at` = xóa mềm |
 
 Quan hệ: 1–N `user_roles`, `enrollments`, `submissions`, …
@@ -235,10 +238,40 @@ IX: `(exercise_id)` (thống kê theo bài). Hint mở **theo thứ tự**, và 
 | user_id | uuid | FK → users |
 | track_id | uuid | FK → tracks |
 | status | text | `active` \| `completed` \| `dropped` |
-| cohort | text | null — nhãn đợt học, vd `sql-2027-spring` (lọc tiến độ theo đợt; lịch/deadline đầy đủ ở P2) |
+| cohort | text | null = tự học; nếu có là `cohorts.code` của một đợt thuộc track này ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)): API chỉ nhận mã của đợt có thật, chưa kết thúc. Báo cáo `/admin/reports` vẫn lọc theo cột này |
 | enrolled_at, completed_at | timestamptz | |
 | UQ | (user_id, track_id) | enroll idempotent |
 | IX | (track_id, status) | thống kê |
+
+### 3.10b `cohorts` và `cohort_milestones` [MVP-Full]
+
+Đợt học ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)): admin tạo ở `/admin/cohorts` một đợt của một track, có ngày bắt đầu, ngày kết thúc và các mốc theo tuần (xong một chương trước một ngày). Thành viên vào đợt khi ghi danh kèm mã đợt hoặc qua link mời `/tracks/<slug>?cohort=<code>`; `enrollments.cohort` lưu `code`. Không đổi được mã và track sau khi tạo; chỉ xoá được đợt chưa ai tham gia. Migration `20261201010000_cohorts`.
+
+`cohorts`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK |
+| track_id | uuid | FK → tracks (restrict) |
+| code | text | UQ; dạng slug chữ thường, tối đa 40 ký tự (CHECK); nằm trong link mời |
+| title | text | tên đợt, vd "Git & GitHub Study Jam 2026" |
+| starts_on, ends_on | date | ngày theo giờ VN; CHECK `ends_on >= starts_on` |
+| created_by | uuid | FK → users (admin tạo), set null |
+| created_at, updated_at | timestamptz | |
+| IX | (track_id) | |
+
+`cohort_milestones` (sửa đợt thì thay cả danh sách mốc):
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK |
+| cohort_id | uuid | FK → cohorts (cascade) |
+| position | int | thứ tự mốc, từ 1; UQ (cohort_id, position) |
+| title | text | vd "Tuần 2: xong chương 3" |
+| module_id | uuid | FK → modules (restrict); chương của track, mỗi chương một mốc |
+| due_on | date | hạn, nằm trong thời gian của đợt |
+
+Một người **đạt mốc** khi xong mọi bài tập còn hoạt động của chương (chương không có bài tập thì xét bài học). Trang đợt chỉ hiện tỉ lệ người học đạt từng mốc (không tính admin/mentor) và tiến độ của chính người xem, không hiện tên ai.
 
 ### 3.11 `lesson_progress` [MVP]
 | Cột | Kiểu | Ghi chú |
@@ -483,7 +516,7 @@ Luồng: domain event → listener ghi `outbox_events` (chỉ id) → worker tro
 | read_at | timestamptz | null = chưa đọc |
 | created_at | timestamptz | |
 
-IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16h, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor.
+IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor.
 
 `notification_preferences` — lựa chọn email tóm tắt; không có dòng = tắt (mặc định):
 
@@ -497,7 +530,31 @@ IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` �
 
 IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 giờ VN, mỗi ngày một lần, chỉ khi có thông báo chưa đọc mới; địa chỉ là `users.email` của tài khoản active.
 
-### 3.16h `study_reminders` [MVP-Full, learning-hub#136]
+### 3.16h `weekly_goals`, `vacation_weeks` [MVP-Full, learning-hub#135]
+**Mục đích:** mục tiêu tuần và tuần nghỉ phép (PRD §6.1; migration `20261201020000_weekly_goals`). Tuần đặt tên bằng ngày thứ Hai (giờ VN), kiểu `date`.
+
+`weekly_goals`: mỗi lần đổi mục tiêu là một dòng của tuần đó; mục tiêu áp dụng từ `week_start` tới dòng kế tiếp, nên đổi không sửa tuần cũ.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| user_id | uuid | FK → users, on delete cascade |
+| week_start | date | thứ Hai của tuần đặt mục tiêu; CHECK `isodow = 1` |
+| target | int | CHECK 1–20 (như `WEEKLY_GOAL_MIN/MAX` trong `packages/shared`) |
+| updated_at | timestamptz | đổi hai lần trong một tuần thì giữ lần sau |
+
+PK `(user_id, week_start)`.
+
+`vacation_weeks`: tuần nghỉ phép thành viên đã xin. Lượt hệ thống tự dùng **không** lưu, tính lại khi đọc.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| user_id | uuid | FK → users, on delete cascade |
+| week_start | date | thứ Hai của tuần nghỉ; CHECK `isodow = 1` |
+| created_at | timestamptz | |
+
+PK `(user_id, week_start)`; UQ `(user_id, date_trunc('month', week_start))` → một lượt mỗi tháng, hai lần bấm cùng lúc thì một lần bị 409.
+
+### 3.16i `study_reminders` [MVP-Full, learning-hub#136]
 **Mục đích:** nhắc học lại thành viên ngừng học. Migration `20261201030000_study_reminders` (cũng thêm `users.study_reminders` và loại chuông `study_reminder`).
 
 | Cột | Kiểu | Ghi chú |

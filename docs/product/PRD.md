@@ -85,7 +85,7 @@ Một người có thể có nhiều vai trò. Chi tiết RBAC: SECURITY.md.
 | F15 | Liên kết Google/email trường | P2 |
 | F16 | Bản đồ mentoring đọc từ content repo | P2 |
 | F17 | Runner sandbox nhiều ngôn ngữ (Judge0/Piston hoặc runner tự dựng), trên VPS riêng — không chung VPS với hub | F |
-| F18 | Cohort/Sprint đầy đủ (lịch, deadline), API công khai (nhãn `enrollments.cohort` có từ MVP) | P2/F |
+| F18 | Cohort/Sprint đầy đủ (lịch, deadline), API công khai (nhãn `enrollments.cohort` có từ MVP). Đợt học có mốc tuần và trang tiến độ của đợt: MVP-Full ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)); lọc thống kê track theo đợt làm sau | P2/F |
 | F19 | Chứng nhận hoàn thành track do hub tự cấp: trang/link xác minh được, gồm tên thành viên, track, ngày hoàn thành, phiên bản nội dung (`commit_sha`). Không quy đổi điểm rèn luyện | P2 |
 | F20 | Chấm SQL tự động bằng `sql-checker` trên VPS (PostgreSQL riêng, dataset DSC Shop): nộp câu truy vấn trong app, so với tập kết quả kỳ vọng; chuyển dần 31 bài `self_check` của `sql-30-days` sang chấm tự động (ADR-07) | MVP-Full |
 | F21 | Bảng xếp hạng opt-in theo học kỳ/đợt: reset mỗi kỳ, xếp theo số bài hoàn thành (`self_check` trọng số thấp hơn), không theo tốc độ, top 10 + hạng của mình, không xếp hạng toàn thời gian (ADR-08) | MVP-Full |
@@ -120,9 +120,17 @@ Một người có thể có nhiều vai trò. Chi tiết RBAC: SECURITY.md.
 - Chuỗi hiện tại còn sống khi ngày học gần nhất là hôm nay, hôm qua hoặc hôm kia (hôm qua là ngày được nghỉ, học hôm nay là nối tiếp). Hồ sơ hiện thêm chuỗi dài nhất từng có.
 - Không lưu streak trong DB: tính lại từ `lesson_progress.completed_at` và `submissions.submitted_at`.
 
+**Mục tiêu tuần (learning-hub#135, chốt 01/12/2026)**
+- Thành viên tự đặt số bài học + bài tập cần xong mỗi tuần (1–20, gợi ý 3), đổi lúc nào cũng được. Mục tiêu mới áp dụng từ tuần đang chạy, **không** sửa các tuần đã qua.
+- Tuần theo giờ Việt Nam, từ thứ Hai 00:00 đến Chủ nhật 23:59. Mỗi bài học hoặc bài tập tính một lần, vào lúc hoàn thành lần đầu (bài tập: lúc mentor duyệt, hoặc lúc qua chấm tự động khi không cần review).
+- **Chuỗi tuần** = số tuần liên tiếp đạt mục tiêu. Tuần đang chạy chỉ cộng khi đã đạt; chưa đạt thì vẫn "đang mở", không làm đứt chuỗi.
+- **Nghỉ phép:** mỗi tháng dương lịch 1 lượt (tháng của thứ Hai đầu tuần). Tuần nghỉ phép không đạt thì không đứt chuỗi và không cộng; đạt thì vẫn cộng. Thành viên xin trước cho tuần này hoặc tuần sau, và huỷ được tuần chưa bắt đầu. Nếu một tuần đã qua bị hụt mà lượt của tháng đó còn, **hệ thống tự dùng** lượt đó để nối chuỗi (chỉ khi phía trước còn tuần đạt, không phí lượt cho chuỗi đã đứt); lượt tự dùng tính như đã dùng.
+- Không lưu chuỗi trong DB: tính lại từ `weekly_goals`, `vacation_weeks`, `lesson_progress` và bài nộp (DATABASE §3.16h).
+- **Quyết định:** giữ streak ngày **song song**, đặt mục tiêu tuần lên trước trên dashboard. Sau khoảng 4 tuần đo WAU và tỉ lệ quay lại tuần kế tiếp (epic learning-hub#133), xem lại có bỏ streak ngày không.
+
 **Tắt được**
-- `/settings` có công tắc "Hiện huy hiệu và chuỗi ngày học" (`users.show_achievements`, mặc định bật).
-- Tắt thì ẩn ở **mọi nơi**: thẻ "Thành tích" trên dashboard, ô streak và mục huy hiệu trên `/u/[login]`; API trả `achievements: null`, kể cả khi người khác xem hồ sơ.
+- `/settings` có công tắc "Hiện mục tiêu tuần, huy hiệu và chuỗi ngày học" (`users.show_achievements`, mặc định bật).
+- Tắt thì ẩn ở **mọi nơi**: thẻ "Mục tiêu tuần" và thẻ "Thành tích" trên dashboard (API `/me/weekly-goal` trả `null` và không cho đổi), ô streak và mục huy hiệu trên `/u/[login]`; API trả `achievements: null`, kể cả khi người khác xem hồ sơ.
 - Khi tắt, huy hiệu vẫn được cấp ngầm; bật lại là thấy đủ.
 
 ### 6.2 Quy tắc chứng nhận hoàn thành track (F19, learning-hub#47)
