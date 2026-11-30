@@ -379,7 +379,7 @@ IX `(mentor_id)`. Mentor bị thu vai trò `mentor` hoặc bị tạm khóa vẫ
 IX: `(entity_type, entity_id)`, `(actor_id, created_at desc)`. Append-only (REVOKE UPDATE/DELETE cho role ứng dụng).
 
 ### 3.16b Bảng hạ tầng [MVP]
-Ba bảng kỹ thuật nhỏ, không thuộc domain học tập:
+Ba bảng kỹ thuật nhỏ, không thuộc domain học tập (cùng hai bảng ghi bài đăng Discord):
 
 | Bảng | Cột chính | Ràng buộc / index |
 | --- | --- | --- |
@@ -387,6 +387,7 @@ Ba bảng kỹ thuật nhỏ, không thuộc domain học tập:
 | `webhook_deliveries` | `delivery_id` (text) PK — `X-GitHub-Delivery`, `event`, `received_at`, `processed_at` null | chống xử lý trùng; dọn sau 30 ngày |
 | `outbox_events` | `id` bigint identity PK, `type`, `payload jsonb`, `status` (`pending`\|`sent`\|`failed`), `attempts` int, `next_attempt_at`, `last_error` | IX `(status, next_attempt_at)`; hàng đợi thông báo có retry (§3.16f). `type`: `inbox.review_completed`, `inbox.review_requested`, `inbox.track_published`, `email.digest`, `discord.leaderboard_week` (bài đăng bảng xếp hạng tuần, learning-hub#76). `idempotency_key` text null UQ: dòng thứ hai cùng key không được ghi (vd `leaderboard-week:2026-W47`). Các tin Discord khác vẫn gửi thẳng, chưa qua bảng này |
 | `leaderboard_week_posts` | `week_id` text PK (CHECK `YYYY-Www`), `discord_message_id` text not null (CHECK snowflake), `posted_at`, `updated_at` | [MVP-Full] một dòng mỗi tuần đã đăng bảng xếp hạng lên Discord: giữ id tin để admin sửa bài ("Cập nhật", learning-hub#83). Tin bị xoá trên Discord thì dòng bị xoá cùng dòng outbox của tuần đó để đăng lại |
+| `club_digest_posts` | `week_id` text PK (CHECK `YYYY-Www`), `discord_message_id` text null (CHECK snowflake), `note` text default `''` (CHECK ≤ 500 ký tự), `hidden_user_ids` uuid[] default `{}`, `posted_at`, `updated_at` | [MVP-Full] bản tin tuần của CLB trên Discord ([learning-hub#137](https://github.com/hcmute-dsc/learning-hub/issues/137)), một dòng mỗi tuần admin đã đăng. Dòng được ghi **trước** khi gọi Discord và là khoá chống đăng trùng: `discord_message_id` null nghĩa là đang đăng (quá 10 phút thì coi như request đã chết, cho đăng lại); Discord lỗi thì xoá dòng. Giữ lời mở đầu và danh sách thành viên admin bỏ ra để "Cập nhật". Không lưu nội dung bản tin: mỗi lần xem hoặc sửa đều tính lại từ dữ liệu học, chỉ nêu tên người bật bảng xếp hạng (ADR-08) |
 
 ### 3.16c `push_subscriptions` [MVP-Full]
 **Mục đích:** subscription Web Push của từng thiết bị/trình duyệt (DECISIONS ADR-08, ARCHITECTURE §10).
