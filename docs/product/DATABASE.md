@@ -496,7 +496,7 @@ Ghi: chỉ module `content-reports` đọc/ghi bảng này. Trình duyệt chỉ
 | created_at, updated_at | timestamptz | |
 | IX | (question_id, created_at), (author_id, created_at desc) | |
 
-Ghi: chỉ module `qa` đọc/ghi hai bảng này. **Che đáp án:** dưới bài tập, API không gửi nội dung câu trả lời cho thành viên chưa hoàn thành bài đó (trừ câu trả lời của chính họ); mentor và admin luôn thấy. Thành viên không thấy bài đã ẩn; staff thấy, có nhãn "Đã ẩn". Giới hạn 20 bài (câu hỏi + câu trả lời)/24 giờ/người: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người đăng. Đổi trạng thái câu hỏi dùng `update … where status = <cũ>` nên hai lần bấm cùng lúc chỉ một lần thành công (lần kia 409). Audit: `qa.hide`, `qa.unhide` (loại bài, id, track); không chép nội dung bài.
+Ghi: chỉ module `qa` đọc/ghi hai bảng này. **Che đáp án:** dưới bài tập, API không gửi nội dung câu trả lời cho thành viên chưa hoàn thành bài đó, trừ câu trả lời của chính họ và câu trả lời cho câu hỏi họ đặt; mentor và admin luôn thấy. Thành viên không thấy bài đã ẩn; staff thấy, có nhãn "Đã ẩn". Giới hạn 20 bài (câu hỏi + câu trả lời)/24 giờ/người: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người đăng. Đổi trạng thái câu hỏi dùng `update … where status = <cũ>` nên hai lần bấm cùng lúc chỉ một lần thành công (lần kia 409). Audit: `qa.hide`, `qa.unhide` (loại bài, id, track); không chép nội dung bài.
 
 ### 3.16f `notifications`, `notification_preferences` [P2, F13]
 **Mục đích:** chuông thông báo trong app và email tóm tắt tuỳ chọn (learning-hub#49). Migration `20261119120000_notifications`.
