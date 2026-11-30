@@ -165,3 +165,4 @@ Giải thích 5 bước đóng góp nội dung, liên kết tới `learning-hub-
 **Cài đặt** (`/me/settings`):
 - **Thông báo:** công tắc Web Push cho thiết bị hiện tại; danh sách thiết bị đã bật (tên trình duyệt, lần dùng cuối, nút gỡ); sự kiện nhận: bài được review, yêu cầu review mới (mentor), track mới publish; hướng dẫn iOS "Thêm vào Màn hình chính". Discord vẫn là kênh thứ hai.
 - **Bảng xếp hạng:** "Hiện tôi trên bảng xếp hạng" (mặc định tắt).
+- **Nhắc học lại** (learning-hub#136): công tắc trong phần Thông báo, mặc định bật; 5 ngày không học thì chuông nhắc bài tiếp theo.

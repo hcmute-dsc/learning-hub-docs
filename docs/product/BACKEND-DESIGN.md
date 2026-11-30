@@ -123,7 +123,7 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - E: `MentorRequested`, `MentorAssigned`, `MentorshipEnded`. D: `users`.
 
 ### notifications
-- **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f.
+- **Trách nhiệm:** nhận domain event, chọn kênh/mẫu tin, gửi qua port `NotificationChannel`; (P2, đã làm) chuông trong app và email tóm tắt: `InboxListener` ghi `outbox_events`, `OutboxWorker` (khởi động trong `main.ts`, không chạy trong CLI) gọi `NotificationDispatcher` để ghi `notifications` cho từng người nhận hoặc gửi email qua port `MailSender` (adapter SMTP `integrations/email`, no-op khi thiếu `SMTP_HOST`/`SMTP_FROM`). DATABASE §3.16f. Nhắc học lại (learning-hub#136): `StudyReminderJob` trong `learning` (khởi động trong `main.ts`) phát `learning.study_reminder_due` mang sẵn chữ cần dùng, `InboxListener` ghi outbox `inbox.study_reminder`; notifications không đọc gì của learning. DATABASE §3.16h.
 - C: (P2) `InboxController`, `UnsubscribeController`; [MVP-Full] `PushSubscriptionsController`. S: `NotificationDispatcher`. Port: `NotificationChannel` (adapter Discord + [MVP-Full] `WebPushChannel`, bảng `push_subscriptions`).
 - D: lắng nghe event, `users`.
 
@@ -267,7 +267,7 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /notifications/unsubscribe` | công khai (token) | P2 | `{token}` từ link email → tắt email tóm tắt; 204 |
 | `POST /me/push-subscriptions` | member | MVP-Full | `{endpoint, keys:{p256dh, auth}}`; upsert theo `endpoint`; 422 nếu host không thuộc danh sách push service |
 | `DELETE /me/push-subscriptions/{id}` | member | MVP-Full | chỉ subscription của mình |
-| `PATCH /me/settings` | member | MVP-Full | `{leaderboardOptIn}` |
+| `PATCH /me/settings` | member | MVP-Full | `{leaderboardOptIn}`, `{studyReminders}` (learning-hub#136) |
 | `GET /leaderboard` | member | MVP-Full | `?term=&cohort=`; top 10 + dòng của người xem; chỉ người opt-in; từ view `v_leaderboard_term` |
 
 Ví dụ:
