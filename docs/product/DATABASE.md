@@ -48,6 +48,9 @@ erDiagram
   tracks |o--o{ mentor_assignments : "scoped to"
   users ||--o{ track_mentors : "looks after"
   tracks ||--o{ track_mentors : "looked after by"
+  tracks ||--o{ cohorts : "run as"
+  cohorts ||--o{ cohort_milestones : "has"
+  modules ||--o{ cohort_milestones : "due in"
   users ||--o{ audit_logs : acts
   users ||--o{ certificates : "earns (P2)"
   tracks ||--o{ certificates : "certified in (P2)"
@@ -234,10 +237,40 @@ IX: `(exercise_id)` (thống kê theo bài). Hint mở **theo thứ tự**, và 
 | user_id | uuid | FK → users |
 | track_id | uuid | FK → tracks |
 | status | text | `active` \| `completed` \| `dropped` |
-| cohort | text | null — nhãn đợt học, vd `sql-2027-spring` (lọc tiến độ theo đợt; lịch/deadline đầy đủ ở P2) |
+| cohort | text | null = tự học; nếu có là `cohorts.code` của một đợt thuộc track này ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)): API chỉ nhận mã của đợt có thật, chưa kết thúc. Báo cáo `/admin/reports` vẫn lọc theo cột này |
 | enrolled_at, completed_at | timestamptz | |
 | UQ | (user_id, track_id) | enroll idempotent |
 | IX | (track_id, status) | thống kê |
+
+### 3.10b `cohorts` và `cohort_milestones` [MVP-Full]
+
+Đợt học ([learning-hub#134](https://github.com/hcmute-dsc/learning-hub/issues/134)): admin tạo ở `/admin/cohorts` một đợt của một track, có ngày bắt đầu, ngày kết thúc và các mốc theo tuần (xong một chương trước một ngày). Thành viên vào đợt khi ghi danh kèm mã đợt hoặc qua link mời `/tracks/<slug>?cohort=<code>`; `enrollments.cohort` lưu `code`. Không đổi được mã và track sau khi tạo; chỉ xoá được đợt chưa ai tham gia. Migration `20261201010000_cohorts`.
+
+`cohorts`:
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK |
+| track_id | uuid | FK → tracks (restrict) |
+| code | text | UQ; dạng slug chữ thường, tối đa 40 ký tự (CHECK); nằm trong link mời |
+| title | text | tên đợt, vd "Git & GitHub Study Jam 2026" |
+| starts_on, ends_on | date | ngày theo giờ VN; CHECK `ends_on >= starts_on` |
+| created_by | uuid | FK → users (admin tạo), set null |
+| created_at, updated_at | timestamptz | |
+| IX | (track_id) | |
+
+`cohort_milestones` (sửa đợt thì thay cả danh sách mốc):
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK |
+| cohort_id | uuid | FK → cohorts (cascade) |
+| position | int | thứ tự mốc, từ 1; UQ (cohort_id, position) |
+| title | text | vd "Tuần 2: xong chương 3" |
+| module_id | uuid | FK → modules (restrict); chương của track, mỗi chương một mốc |
+| due_on | date | hạn, nằm trong thời gian của đợt |
+
+Một người **đạt mốc** khi xong mọi bài tập còn hoạt động của chương (chương không có bài tập thì xét bài học). Trang đợt chỉ hiện tỉ lệ người học đạt từng mốc (không tính admin/mentor) và tiến độ của chính người xem, không hiện tên ai.
 
 ### 3.11 `lesson_progress` [MVP]
 | Cột | Kiểu | Ghi chú |
