@@ -21,6 +21,7 @@ learning-hub/                  # monorepo (pnpm workspace)
           assessments/         # test_runs, chấm quiz, nhận kết quả CI
           reviews/             # review + comment
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
+          spaced-review/       # [P2] "Ôn tập 5 phút": review_cards, review_settings
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
         integrations/
@@ -259,6 +260,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /admin/certificates` | admin | P2 | 200 chứng nhận mới nhất, kèm login và lý do thu hồi |
 | `POST /admin/certificates/{code}/revoke` | admin | P2 | `{reason}` 3–280 ký tự; 409 nếu đã thu hồi; ghi audit `certificate.revoke` |
 | `GET /me/achievements` | member | P2 | |
+| `GET /me/spaced-review` | member | P2 | buổi ôn hôm nay (tối đa 10 thẻ), tạo thẻ mới cần dùng; câu quiz không kèm đáp án ([learning-hub#141](https://github.com/hcmute-dsc/learning-hub/issues/141)) |
+| `GET /me/spaced-review/summary` | member | P2 | `{enabled, dueCount}` cho widget bảng điều khiển; không ghi gì |
+| `POST /me/spaced-review/cards/{id}/answer` | member | P2 | `{kind:'glossary', remembered}` hoặc `{kind:'quiz', answer}`; trả `{correct, nextDueOn, intervalDays, quiz?}`; thẻ của người khác → 404, sai loại → 422, chưa đến hạn hoặc đã trả lời → 409 |
+| `GET/PUT /me/spaced-review/settings` | member | P2 | `{enabled}`, mặc định bật |
 | `GET /me/notifications` | member | P2 | 20 mới nhất của mình + `unreadCount` |
 | `GET /me/notifications/unread-count` | member | P2 | `{data:{count}}` cho chuông trên header |
 | `POST /me/notifications/{id}/read` | member | P2 | 204; id không phải của mình → 404 |
