@@ -44,7 +44,7 @@ Quy tắc bắt buộc:
 
 - Zod ở biên (DTO) cho body/query/params; từ chối trường lạ; giới hạn độ dài/kích thước (body ≤ 1 MB, comment ≤ 10 KB).
 - URL nộp bài: parse bằng `URL`, chỉ `https://github.com/{owner}/{repo}/pull/{n}` hoặc `/commit/{sha}`; owner phải khớp `github_login` của người nộp (so khớp qua GitHub API theo `github_id`, không tin chuỗi); chặn redirect/host khác.
-- Markdown (lesson, comment): render qua sanitize (`rehype-sanitize`), tắt HTML thô, chỉ cho phép giao thức `http/https/mailto`, thêm `rel="noopener noreferrer"` cho link ngoài.
+- Markdown (lesson, comment): render qua sanitize (`rehype-sanitize`), tắt HTML thô, chỉ cho phép giao thức `http/https/mailto`, thêm `rel="noopener noreferrer"` cho link ngoài. Schema sanitize là schema mặc định cộng đúng hai attribute trên `<div>` cho tab hệ điều hành (learning-hub#181): `data-os-tabs` và `data-os` (chỉ nhận danh sách `windows`/`macos`/`linux`).
 - Tham số sắp xếp/lọc theo **danh sách trắng**.
 
 ## 4. Rate limiting
