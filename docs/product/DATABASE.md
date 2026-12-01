@@ -539,7 +539,7 @@ Ghi: chỉ `CertificatesRepository` (module `certificates`) đọc/ghi bảng n�
 Ghi: chỉ module `content-reports` đọc/ghi bảng này. Trình duyệt chỉ gửi id; track, tên và commit do API tra trong catalog. Đổi trạng thái hay ghi chú dùng `update … where status = <cũ> and updated_at = <bản người sửa đã thấy>` nên hai người sửa cùng lúc thì một người nhận 409 và người báo chỉ nhận một thông báo. Giới hạn 10 báo cáo/24 giờ: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người báo. Chuyển trạng thái hợp lệ: `open` ⇄ `in_progress`, hai trạng thái này → `resolved`/`dismissed`, đã đóng thì chỉ mở lại về `open`. Audit: `content_report.status` (track, từ → sang), `content_report.issue` (repo, link); không chép nội dung báo cáo.
 
 ### 3.16k `peer_reviews` [P2, learning-hub#142]
-**Mục đích:** review chéo bài project. Thành viên đã có bài được duyệt (`approved`) của một bài project góp ý cho bài của bạn khác cùng bài đó khi bài ấy còn `awaiting_review`. Chỉ là góp ý: không đổi trạng thái bài nộp, không thay kết luận của mentor. Migration `20261201080000_peer_reviews`.
+**Mục đích:** review chéo bài project. Thành viên đã có bài được duyệt (`approved`) của một bài project góp ý cho bài của bạn khác cùng bài đó khi bài ấy còn `awaiting_review`. Chỉ là góp ý: không đổi trạng thái bài nộp, không thay kết luận của mentor. Người nộp bài đánh dấu "Hữu ích" hoặc báo cáo góp ý không phù hợp; mentor và admin ẩn, hiện lại hoặc giữ lại góp ý bị báo cáo. Migration `20261201080000_peer_reviews`, `20261201140000_peer_review_feedback`.
 
 | Cột | Kiểu | Ghi chú |
 | --- | --- | --- |
@@ -549,10 +549,21 @@ Ghi: chỉ module `content-reports` đọc/ghi bảng này. Trình duyệt chỉ
 | notes | jsonb | `[{criterion, note}]`, đúng thứ tự các dòng rubric của bài; `note` có thể rỗng, tối đa 1000 ký tự; CHECK là mảng JSON |
 | summary | text | nhận xét chung; CHECK 1–2000 ký tự |
 | created_at | timestamptz | |
+| helpful_at | timestamptz null | người nộp bài đánh dấu "Hữu ích"; chỉ bỏ được trong ngày đã đánh dấu (giờ VN) |
+| reported_at | timestamptz null | người nộp bài báo cáo không phù hợp; mỗi góp ý một lần |
+| report_reason | text null | lý do, không bắt buộc; CHECK 1–300 ký tự và chỉ có khi đã báo cáo |
+| report_closed_at | timestamptz null | mentor/admin đã ẩn hoặc giữ lại: báo cáo không còn mở; CHECK chỉ có khi đã báo cáo |
+| hidden_at | timestamptz null | mentor/admin ẩn: người nộp bài không còn thấy; staff vẫn thấy, nhãn "Đã ẩn" |
 | UQ | (submission_id, reviewer_id) | mỗi người góp ý một lần cho một bài nộp; bấm hai lần → 409 |
 | IX | (reviewer_id, created_at desc) | giới hạn 5 góp ý/ngày/người (ngày theo giờ Việt Nam) |
+| IX một phần | (reported_at) where `reported_at is not null and report_closed_at is null and hidden_at is null` | báo cáo đang mở, cho hàng đợi review (chỉ có trong SQL migration) |
 
-Ghi: chỉ module `peer-reviews` đọc/ghi bảng này. Ẩn danh: người nộp bài thấy "Một bạn cùng học"; mentor và admin thấy tên người góp ý (trừ khi chính họ là người nộp). Chỉ người nộp, mentor và admin đọc được góp ý của một bài. Chưa có báo cáo/ẩn góp ý và đánh giá "hữu ích" (phần sau của learning-hub#142).
+Ghi: chỉ module `peer-reviews` đọc/ghi bảng này. Ẩn danh: người nộp bài thấy "Một bạn cùng học"; mentor và admin thấy tên người góp ý (trừ khi chính họ là người nộp). Chỉ người nộp, mentor và admin đọc được góp ý của một bài; người nộp không nhận góp ý đã ẩn.
+
+- **Hữu ích:** chỉ người nộp bài, một dấu mỗi góp ý. Hồ sơ `/u/<login>` hiện **số** góp ý hữu ích một người đã đưa (`PeerReviewStatsReader.helpfulGiven`, cũng dành cho lộ trình thành viên → mentor learning-hub#143): không nội dung, không link bài, không xếp hạng; bỏ góp ý đã ẩn. Chỉ tính dấu **từ trước 0:00 hôm nay** (giờ VN), và dấu đã tính thì không bỏ được nữa: nếu không, người nộp bài có thể đánh dấu (hoặc bỏ dấu) rồi xem hồ sơ nào tăng/giảm để biết ai góp ý. Vì cùng lý do, không báo cáo được góp ý đang đánh dấu hữu ích và ngược lại.
+- **Báo cáo và ẩn:** báo cáo đang mở (`reported_at` có, `report_closed_at` và `hidden_at` chưa có) hiện ở đầu hàng đợi review (`GET /peer-reviews/reports`) và trên trang review của bài đó. Ẩn thì đóng báo cáo đang mở; hiện lại không mở lại báo cáo; "giữ lại" chỉ đóng báo cáo.
+- **Hai người bấm cùng lúc:** mọi thay đổi ghi bằng `update … where <các cột như lúc đọc>`; bên thua nhận 409 và không phát event, nên audit không ghi đôi. Số "hữu ích" là `count` trên một cột nên không thể cộng đôi.
+- **Audit:** `peer_review.report` (người làm là người nộp bài; có lý do hay không), `peer_review.hide`, `peer_review.unhide`, `peer_review.dismiss` (mentor/admin); metadata chỉ có id bài nộp, người nộp, người góp ý; không chép nội dung góp ý hay lý do. Audit chỉ admin đọc nên ghi id người góp ý không làm lộ ẩn danh.
 
 ### 3.16j `questions`, `answers`, `qa_reports` [P2, learning-hub#139]
 **Mục đích:** "Hỏi đáp" công khai dưới mỗi bài học và bài tập: thành viên hỏi, trả lời, đánh dấu đã giải quyết và câu trả lời hữu ích; thành viên báo cáo bài không phù hợp; mentor và admin ẩn bài vi phạm. Migration `20261201050000_lesson_questions` (phần 1) và `20261201150000_qa_reports` (phần 2: báo cáo).
