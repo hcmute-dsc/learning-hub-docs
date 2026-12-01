@@ -49,6 +49,7 @@ learning-hub-track-<slug>/
         setup.md                        # trang "Cài đặt"
         resources.md                    # trang "Tài liệu thêm"
       glossary.yaml                     # (tuỳ chọn) từ vựng của track, §3.1c
+      docker-compose.yml, setup/        # (tuỳ chọn) file người học tải ở tab Cài đặt (`downloads`), §3.1d
       modules/
         01-foundations/
           module.yaml
@@ -103,6 +104,10 @@ source:                              # nếu import
 position: 10                         # thứ tự trong catalog
 status: active                       # active | archived
 modules: [01-foundations, 02-aggregation]   # *  thứ tự module (tên thư mục)
+downloads:                           # tuỳ chọn: file thành viên tải ở tab "Cài đặt" (§3.1d)
+  - slug: setup                      # tên file zip: <track>-<slug>.zip
+    title: "Bộ file cài đặt: Docker Compose và dữ liệu DSC Shop"
+    paths: [docker-compose.yml, setup/]   # file hoặc thư mục, tính từ tracks/<slug>/
 ```
 
 ### 3.1b Trang cấp track — `docs/setup.md`, `docs/resources.md` (learning-hub#44)
@@ -158,6 +163,33 @@ File **tuỳ chọn** cạnh `track.yaml`: danh sách chữ tiếng Anh của tr
 - Code `` `docker compose` ``.
 - Không có in đậm, danh sách hay xuống dòng. Ở thẻ track trong danh sách `/tracks` và thẻ `<meta name="description">`, cú pháp bị bỏ, chỉ còn chữ.
 - Chỉ link tới track đã publish; link tới track chưa có sẽ ra 404.
+
+### 3.1d Tải file — `downloads` trong `track.yaml` (learning-hub#170)
+
+Trường **tuỳ chọn** của `track.yaml`: các file của track mà người học cần trên máy (ví dụ `docker-compose.yml`, schema, dữ liệu mẫu) để **tải trên web**, không cần `git clone` hay quyền đọc repo. Nhờ vậy repo track có thể chuyển sang private.
+
+```yaml
+downloads:
+  - slug: setup                       # tên file zip: <track>-<slug>.zip
+    title: "Bộ file cài đặt: Docker Compose và dữ liệu DSC Shop"
+    paths: [docker-compose.yml, setup/]   # file hoặc thư mục, tính từ tracks/<slug>/
+```
+
+| Trường | Luật |
+| --- | --- |
+| `slug` | bắt buộc, kebab-case, không trùng trong track (tối đa 10 gói mỗi track) |
+| `title` | bắt buộc, 1–120 ký tự, hiện trên thẻ của gói |
+| `paths` | bắt buộc, 1–50 mục. Mỗi mục là một **file** hoặc một **thư mục** (có hay không có `/` ở cuối đều được): thư mục lấy mọi file bên trong, kể cả thư mục con |
+
+- **Path:** tương đối với `tracks/<slug>/`, dùng `/`. Không được có `..`, `.`, phần rỗng (`a//b`), dấu `\`, hay đường dẫn tuyệt đối (`/etc`, `C:/`). Path phải tồn tại trong repo tại commit được publish. Symlink không được đọc (nguồn nội dung bỏ qua symlink, §8), nên path trỏ vào symlink báo "không tồn tại".
+- **Bỏ qua** `.gitkeep` và `.gitignore`. **Không cho** `mentor-notes.md` (chỉ mentor xem, §3.10).
+- **Giới hạn:** mỗi file ≤ **1 MB**; mỗi gói ≤ **10 MB** tổng và ≤ **200 file**.
+- **Giữ nguyên từng byte** (CSV UTF-16 vẫn là UTF-16). File văn bản UTF-8 (không có byte NUL) xem và chép được trên web; file khác chỉ tải về.
+- **Trên site:** tab **Cài đặt** có một thẻ cho mỗi gói: tiêu đề, tổng dung lượng, nút **Tải .zip** và danh sách file. Bấm một file để mở trang xem, có nút Chép và Tải file. Track có `downloads` mà không có `docs/setup.md` vẫn có tab Cài đặt. Zip có thư mục gốc `<track-slug>/` chứa các file theo đúng đường dẫn trong track: giải nén, mở terminal trong thư mục đó rồi `docker compose up -d`.
+- **Link trong bài:** link tương đối (trong bài học hoặc trang track) trỏ vào **một file** của gói sẽ mở trang xem file trên hub; trỏ vào **một thư mục** của gói sẽ mở thẻ của gói ở tab Cài đặt. Link khác vẫn ra GitHub như cũ. Ví dụ, từ `modules/00-start/lessons/01-intro.md`: `[docker-compose.yml](../../../docker-compose.yml)`. Ảnh vẫn lấy từ GitHub (chưa đổi).
+- **Chỉ thành viên đã đăng nhập** tải được (SECURITY §2). Khách thấy thẻ "Đăng nhập để tải".
+- Sync/publish lưu danh sách file và bytes theo phiên bản nội dung, như mọi trường của track (DATABASE `tracks.downloads`, `track_download_blobs`). Hash của track tính `path` và sha256 của từng file, nên sửa một file trong gói làm track hiện "Sửa" trong bản nháp. Track không có `downloads` giữ nguyên hash cũ.
+- Ví dụ: `learning-hub/content-example/tracks/sql-sample/` (gói `setup`, có một CSV UTF-16).
 
 ### 3.2 Module — `module.yaml`
 
@@ -329,6 +361,7 @@ Validator không dừng ở lỗi đầu tiên: trả về **toàn bộ** lỗi 
 | Từ vựng | `glossary.yaml` sai schema hoặc rỗng; `term` trùng (không phân biệt hoa thường/dấu câu); `see:` trỏ tới từ không có hoặc tới chính nó; `terms:` của bài trỏ tới từ không có, liệt kê một từ hai lần, hoặc track không có `glossary.yaml` (§3.1c) | Đã làm |
 | Lời giải | `solution.md`/`solution/` nằm trong repo nội dung công khai; lời giải trong repo checker trùng hai exercise cùng slug; Markdown của lời giải vi phạm luật nội dung | Đã làm |
 | Ghi chú mentor | `mentor-notes.md` rỗng, có front matter, hoặc vi phạm luật Markdown (§3.10) | Đã làm |
+| Tải file | `downloads` sai schema hoặc `slug` trùng; path có `..`, `.`, `\`, là đường dẫn tuyệt đối, không tồn tại (kể cả symlink) hoặc chứa `mentor-notes.md`; gói rỗng; file > 1 MB; gói > 10 MB hoặc > 200 file (§3.1d) | Đã làm |
 | Khóa tự nhiên (lúc sync/publish, cần DB) | item mới dùng lại khóa tự nhiên (cha + slug, hoặc track slug) của bản ghi đang có với `id` khác ⇒ thường do `uid` bị sửa | Đã làm (API) |
 | Link | link nội bộ gãy; link ngoài (cảnh báo, không fail) | Dự kiến — bước CI của content repo |
 | Secret | secret lọt vào nội dung (gitleaks) | Dự kiến — bước CI của content repo |
@@ -385,10 +418,14 @@ interface ContentSource {
   getHead(): Promise<{ sha: string; committedAt: Date }>;
   /** danh sách file (đường dẫn tương đối) tại sha */
   listFiles(sha: string): Promise<string[]>;
-  /** đọc 1 file tại sha */
-  readFile(sha: string, path: string): Promise<Buffer>;
+  /** đọc 1 file tại sha, dạng văn bản UTF-8 */
+  readFile(sha: string, path: string): Promise<string>;
+  /** đọc 1 file tại sha, đúng từng byte: file của `downloads` (§3.1d) */
+  readBytes(sha: string, path: string): Promise<Uint8Array>;
 }
 ```
+
+`listFiles` **không** trả symlink (GitHub: blob mode `120000`; thư mục local: không phải file thường), nên nội dung và gói tải không thể trỏ ra ngoài repo. Sync chỉ đọc bytes của các file mà `downloads` khai báo (`wantedDownloadFiles` trong `@hub/content`), không đọc cả repo.
 
 Bộ phân tích (`parseContent()` trong `@hub/content`) nhận nội dung file đọc qua `ContentSource` và trả về mô hình nội dung (`ContentTree`) + danh sách lỗi — **không biết** GitHub; module `content` của API nối hai phần này. Triển khai:
 

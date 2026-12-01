@@ -25,6 +25,7 @@ erDiagram
   roles ||--o{ user_roles : grants
   content_versions ||--o{ tracks : "introduced in"
   tracks ||--o{ modules : contains
+  tracks ||--o{ track_download_blobs : "offers files (#170)"
   modules ||--o{ lessons : contains
   modules ||--o{ exercises : contains
   lessons |o--o{ exercises : "related to"
@@ -159,6 +160,7 @@ Sync idempotent nhờ UQ `(source_repo, commit_sha)`. Publish (1 giao dịch): v
 | setup_md | text | null — `docs/setup.md` của track, trang "Cài đặt" (CONTENT-SPECIFICATION §3.1b). Migration `20261119190000_track_docs` |
 | resources_md | text | null — `docs/resources.md` của track, trang "Tài liệu thêm" (§3.1b) |
 | glossary | jsonb | null — `glossary.yaml` của track, trang "Từ vựng" (CONTENT-SPECIFICATION §3.1c): mảng `{term, anchor, expansion, literal, meaning, example, see}` theo thứ tự trong file; null khi track không có. Migration `20261123120000_track_glossary` |
+| downloads | jsonb | null — `downloads:` của `track.yaml`, file tải ở tab "Cài đặt" (CONTENT-SPECIFICATION §3.1d): mảng `{slug, title, files: [{path, size, sha256, text}]}` theo thứ tự trong file, **không** có bytes (bytes ở `track_download_blobs`, §3.5b); null khi track không có. Migration `20261201180000_track_downloads` (learning-hub#170) |
 | status | text | `active` \| `archived` (bị gỡ khỏi Git khi publish, hoặc `status: archived` trong track.yaml) |
 | content_version_id | uuid | FK → content_versions (version **published** gần nhất thêm/sửa bản ghi; sync không đổi cột này) |
 | source_path | text | đường dẫn trong repo |
@@ -166,6 +168,17 @@ Sync idempotent nhờ UQ `(source_repo, commit_sha)`. Publish (1 giao dịch): v
 | updated_at | timestamptz | |
 
 IX: `(status, position)`, GIN `(tags)`.
+
+### 3.5b `track_download_blobs` [MVP-Full]
+
+**Mục đích:** bytes của các file mà track cho tải ở tab "Cài đặt" (CONTENT-SPECIFICATION §3.1d, learning-hub#170), để người học lấy `docker-compose.yml`, `setup/`… mà không cần clone repo (repo track có thể private). `tracks.downloads` liệt kê gói và file; mỗi file trỏ tới đây bằng `sha256`, nên một file có trong hai gói chỉ lưu một lần. `CatalogWriter` xoá rồi ghi lại các dòng của track mỗi khi publish ghi dòng track (cùng transaction), nên bytes luôn theo phiên bản nội dung đã publish. Giới hạn kích thước (1 MB/file, 10 MB và 200 file/gói) do validator kiểm tra trước khi publish. Migration `20261201180000_track_downloads`.
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| track_id | uuid | PK (cùng `sha256`), FK → tracks, on delete cascade |
+| sha256 | text | PK (cùng `track_id`), sha256 hex của nội dung |
+| size_bytes | int | số byte |
+| content | bytea | nội dung **đúng từng byte** như trong repo (CSV UTF-16 vẫn là UTF-16) |
 
 ### 3.6 `modules` [MVP]
 | Cột | Kiểu | Ghi chú |
