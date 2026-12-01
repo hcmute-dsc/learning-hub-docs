@@ -246,7 +246,7 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /me/enrollments` | member | MVP | kèm % tiến độ; `hasSetup` khi track có trang "Cài đặt" |
 | `GET /lessons/{id}` | member | MVP | body Markdown; `summary`: tóm tắt một đoạn có link/`code` inline, null khi không có (learning-hub#171); `terms`: mục từ điển của các từ bài này giới thiệu, theo thứ tự `terms:` (hộp "Từ mới trong bài", chú thích lần đầu) |
 | `PUT /lessons/{id}/progress` | member | MVP | `{status}` |
-| `GET /exercises/{id}` | member | MVP | 403/409 nếu khóa |
+| `GET /exercises/{id}` | member | MVP | 403/409 nếu khóa. Có `previous`/`next`: mục kế bên theo thứ tự đọc của track, như `GET /lessons/{id}` ([learning-hub#182](https://github.com/hcmute-dsc/learning-hub/issues/182)) |
 | `POST /exercises/{id}/submissions` | member | MVP | header Idempotency-Key |
 | `POST /exercises/{id}/quiz-attempts` | member | MVP | chấm tức thì |
 | `POST /exercises/{id}/hints/{position}` | member | P2 | mở một hint (F11): 201 lần đầu, 200 nếu đã mở; 409 nếu sai thứ tự, chưa đủ `cost` lần nộp hoặc bài đang khóa; 404 nếu không có hint đó. `GET /exercises/{id}` trả `hints` (chỉ hint đã mở) và `solution` (nội dung chỉ khi member đã hoàn thành bài) |
