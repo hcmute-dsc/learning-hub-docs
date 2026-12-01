@@ -12,7 +12,7 @@ Thanh menu trên cùng (learning-hub#97) có ba phần, giống nhau trên mọi
 
 | Vị trí | Mục | Hiển thị cho |
 | --- | --- | --- |
-| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: không có link, chỉ nút **Đăng nhập**, vì mọi trang đều cần đăng nhập) |
+| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: chỉ **Lộ trình**, trang công khai duy nhất, cạnh nút **Đăng nhập**; learning-hub#165) |
 | Link chính thứ 4 | **Trưng bày** (`/showcase`, §12) | member không phải mentor/admin |
 | Link chính thứ 4 | **Review** + số bài đang chờ chưa ai nhận (`GET /reviews/queue/count`) | mentor, admin (với họ **Trưng bày** nằm trong menu tài khoản, ngay dưới **Hồ sơ của tôi**) |
 | Bên phải | 🔔 thông báo trong app | tài khoản `active` |
