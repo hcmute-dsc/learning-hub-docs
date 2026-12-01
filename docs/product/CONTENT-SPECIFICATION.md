@@ -209,6 +209,7 @@ exercises: [select-where-basic, order-limit-basic] # thứ tự exercise (tên t
 uid: 0193a000-0000-7000-8000-000000000003
 slug: select-where
 title: "SELECT và WHERE: truy vấn và lọc dữ liệu"
+summary: "Lấy đúng các cột cần bằng `SELECT` và lọc hàng bằng `WHERE`."  # tuỳ chọn, 1 đoạn, ≤ 400 ký tự
 estimatedMinutes: 40
 objectives:
   - Viết được câu SELECT lấy đúng các cột cần
@@ -221,6 +222,8 @@ terms: [SELECT, WHERE, row]  # từ bài này giới thiệu, phải có trong g
 
 Nội dung Markdown (CommonMark + bảng + khối code có ngôn ngữ). Ảnh dùng đường dẫn tương đối `./assets/…`.
 ```
+
+**Tóm tắt bài (`summary`)** ([learning-hub#171](https://github.com/hcmute-dsc/learning-hub/issues/171)): tuỳ chọn, **một đoạn** (không có dòng trống), tối đa **400 ký tự** sau khi bỏ khoảng trắng đầu/cuối. Nhận cú pháp inline giống `summary` của track: link `[chữ](/đường-dẫn)` hoặc `[chữ](https://…)` và `code`; link khác chỉ hiện chữ. Web hiện tóm tắt dưới tên bài trong mục lục track (chữ nhỏ, tối đa 2 dòng; link chỉ hiện chữ vì cả dòng đã là link), ở đầu trang bài học, và dùng bản bỏ cú pháp làm `<meta name="description">` của trang bài. Viết dài nhiều dòng thì dùng `summary: >-` (YAML gộp các dòng thành một). Bài không ghi `summary` giữ nguyên `content_hash` như trước khi có trường này.
 
 Giới hạn: Markdown ≤ 200 KB; ảnh ≤ 500 KB/ảnh (dự kiến, chưa kiểm tra). **Ngoài khối code**, validator từ chối `<script>`, `<iframe>`, `javascript:` và thuộc tính sự kiện inline (`onclick=`…); bên trong khối ``` hoặc inline code thì được phép (vd bài HTML cần minh họa `<script>`). Web vẫn sanitize khi render.
 

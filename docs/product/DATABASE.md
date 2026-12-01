@@ -197,6 +197,7 @@ IX: `(status, position)`, GIN `(tags)`.
 | module_id | uuid | FK → modules |
 | slug | text | UQ `(module_id, slug)` |
 | title | text | |
+| summary | text | null — `summary` trong front matter (CONTENT-SPECIFICATION §3.3): một đoạn ≤ 400 ký tự, có link/`code` inline; hiện dưới tên bài trong mục lục track, đầu trang bài và meta description. Null khi bài không có. Bài không có `summary` giữ hash cũ nên không cần điền lại. Migration `20261201190000_lesson_summary` (learning-hub#171) |
 | body_md | text | Markdown đã đọc từ Git (nội dung lớn, nhưng < ~200 KB) |
 | est_minutes | smallint | |
 | terms | text[] | default `{}` — `terms:` trong front matter: từ bài này giới thiệu, viết như trong file (§3.1c). Migration `20261123120000_track_glossary` |

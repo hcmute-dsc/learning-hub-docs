@@ -231,7 +231,7 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /auth/github/login` | public | MVP | redirect GitHub |
 | `GET /auth/me` | đã đăng nhập | MVP | user + roles |
 | `GET /tracks?level=&tag=&page=` | đã đăng nhập | MVP | chỉ published |
-| `GET /tracks/{slug}` | đã đăng nhập | MVP | gồm module + lesson + exercise tóm tắt, trạng thái mở khóa; `docs: {setup, resources}` cho biết track có trang nào (`setup` cũng đúng khi track chỉ có `downloads`); `hasGlossary` cho biết có tab "Từ vựng"; `hasDownloads` cho biết tab "Cài đặt" có gói tải (learning-hub#170) |
+| `GET /tracks/{slug}` | đã đăng nhập | MVP | gồm module + lesson + exercise tóm tắt, trạng thái mở khóa; `docs: {setup, resources}` cho biết track có trang nào (`setup` cũng đúng khi track chỉ có `downloads`); `hasGlossary` cho biết có tab "Từ vựng"; `hasDownloads` cho biết tab "Cài đặt" có gói tải (learning-hub#170); mỗi lesson có `summary` (null khi không có, learning-hub#171) |
 | `GET /tracks/{slug}/docs/{page}` | đã đăng nhập | MVP-Full | `page` = `setup` \| `resources`: Markdown của trang "Cài đặt"/"Tài liệu thêm" kèm `source` (repo, commit, đường dẫn file). 404 nếu track không có trang đó (learning-hub#44). `hasDownloads` (chỉ `setup`): track có gói tải; khi đó trang tồn tại dù không có `docs/setup.md` (`bodyMd` rỗng) |
 | `GET /tracks/{slug}/downloads` | member | MVP-Full | Gói file tải ở tab "Cài đặt" (`downloads:` của `track.yaml`, CONTENT-SPECIFICATION §3.1d, [learning-hub#170](https://github.com/hcmute-dsc/learning-hub/issues/170)): `{ track: {slug, title}, bundles: [{ slug, title, size, files: [{ path, size, text }] }] }`. `bundles` rỗng khi track không có gói; track không có hoặc đã lưu trữ → 404. Không phải `@Public()` (khác các route đọc catalog khác): `@Roles('member')`. Type `TrackDownloadsView` (`packages/shared`) |
 | `GET /tracks/{slug}/downloads/{bundle}.zip` | member | MVP-Full | Cả gói, dựng zip lúc tải (`fflate`, tối đa 10 MB): file nằm dưới thư mục `<track-slug>/` theo đường dẫn trong track, nên giải nén rồi `docker compose up -d` chạy được. `Content-Type: application/zip`, `Content-Disposition: attachment; filename="<track>-<bundle>.zip"`. Gói không có → 404; tên không dạng `<slug>.zip` → 422 |
@@ -244,7 +244,7 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /tracks/{slug}/cohort` | đã đăng nhập | MVP-Full | `{ code }` → 204: vào đợt, ghi danh trước nếu cần (cùng kiểm tra như ghi danh kèm `cohort`) |
 | `GET /me/cohorts` | đã đăng nhập | MVP-Full | chip đợt trên Bảng điều khiển và trang track: `[{ trackSlug, code, title, week, next }]` |
 | `GET /me/enrollments` | member | MVP | kèm % tiến độ; `hasSetup` khi track có trang "Cài đặt" |
-| `GET /lessons/{id}` | member | MVP | body Markdown; `terms`: mục từ điển của các từ bài này giới thiệu, theo thứ tự `terms:` (hộp "Từ mới trong bài", chú thích lần đầu) |
+| `GET /lessons/{id}` | member | MVP | body Markdown; `summary`: tóm tắt một đoạn có link/`code` inline, null khi không có (learning-hub#171); `terms`: mục từ điển của các từ bài này giới thiệu, theo thứ tự `terms:` (hộp "Từ mới trong bài", chú thích lần đầu) |
 | `PUT /lessons/{id}/progress` | member | MVP | `{status}` |
 | `GET /exercises/{id}` | member | MVP | 403/409 nếu khóa |
 | `POST /exercises/{id}/submissions` | member | MVP | header Idempotency-Key |
