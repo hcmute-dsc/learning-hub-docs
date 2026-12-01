@@ -154,6 +154,7 @@ Sync idempotent nhờ UQ `(source_repo, commit_sha)`. Publish (1 giao dịch): v
 | est_hours | smallint | |
 | position | int | thứ tự hiển thị |
 | tags | text[] | GIN index |
+| outcomes | text[] | default `{}` — `outcomes:` của `track.yaml` (bắt buộc, CONTENT-SPECIFICATION §3.1) theo thứ tự trong file, hiện ở mục "Bạn sẽ học được gì" của trang track và JSON-LD `teaches`. Hàng ghi trước migration còn rỗng: `CatalogWriter.snapshot` coi track rỗng outcomes là đã đổi, nên lần sync + publish sau sẽ điền. Migration `20261201170000_track_outcomes` (learning-hub#167) |
 | starter_repo | text | null — `owner/repo` của repo mẫu của track (một repo cho cả track, mỗi bài `code` một thư mục) |
 | setup_md | text | null — `docs/setup.md` của track, trang "Cài đặt" (CONTENT-SPECIFICATION §3.1b). Migration `20261119190000_track_docs` |
 | resources_md | text | null — `docs/resources.md` của track, trang "Tài liệu thêm" (§3.1b) |
