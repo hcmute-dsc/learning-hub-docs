@@ -400,10 +400,12 @@ Mentor phụ trách một track ([learning-hub#120](https://github.com/hcmute-ds
 | started_at | timestamptz | default now() |
 | ended_at | timestamptz | null = đang phụ trách |
 | ended_by | uuid | FK → users (admin bỏ giao), set null |
+| trainee | boolean | default false; `true` = "Mentor tập sự" (§3.16n), từ lúc duyệt đơn tới khi admin kết thúc ở `/admin/mentors` |
+| guide_mentor_id | uuid | null; FK → users, set null — mentor hướng dẫn người tập sự, lúc giao phải đang phụ trách cùng track và không phải chính người đó |
 | check | `ended_at is null or ended_at >= started_at` | |
 | partial UQ | `(track_id, mentor_id) where ended_at is null` | một dòng mở mỗi track/mentor; hai admin bấm cùng lúc → 409 |
 
-IX `(mentor_id)`. Mentor bị thu vai trò `mentor` hoặc bị tạm khóa vẫn giữ dòng mở nhưng không hiện ở `/admin/mentors` và trang track; cấp lại vai trò thì các track hiện lại. Audit: `mentor.track_assign`, `mentor.track_end` (metadata `mentorId`, `mentorLogin`, `track`).
+IX `(mentor_id)`. Mentor bị thu vai trò `mentor` hoặc bị tạm khóa vẫn giữ dòng mở nhưng không hiện ở `/admin/mentors` và trang track; cấp lại vai trò thì các track hiện lại. Audit: `mentor.track_assign`, `mentor.track_end` (metadata `mentorId`, `mentorLogin`, `track`; khi giao thêm `trainee`, `guideLogin`), `mentor.trainee_end` (admin kết thúc tập sự, learning-hub#143). Hai cột `trainee`, `guide_mentor_id` thêm ở migration `20261201160000_mentor_applications`.
 
 ### 3.15c `review_cards`, `review_settings` [P2, learning-hub#141]
 
@@ -631,13 +633,13 @@ Luồng: domain event → listener ghi `outbox_events` (chỉ id) → worker tro
 | --- | --- | --- |
 | id | uuid | PK (v7) |
 | user_id | uuid | FK → users, on delete cascade |
-| type | text | CHECK `review_completed` \| `review_requested` \| `track_published` \| `review_message` \| `review_thanks` \| `content_report` \| `mentor_assignment` \| `study_reminder` \| `qa_reply` \| `peer_review` (migration nào thêm loại mới cũng ghi lại đủ danh sách này) |
+| type | text | CHECK `review_completed` \| `review_requested` \| `track_published` \| `review_message` \| `review_thanks` \| `content_report` \| `mentor_assignment` \| `study_reminder` \| `qa_reply` \| `peer_review` \| `mentor_application` (migration nào thêm loại mới cũng ghi lại đủ danh sách này) |
 | payload | jsonb | `{title, body, link, extra?}`: chữ dựng sẵn lúc ghi, `link` là đường dẫn trong web; `extra` `{label, link}` là link phụ dưới chữ (vd hồ sơ mentor, learning-hub#136); đọc chuông không cần join |
 | source_event_id | bigint | null — dòng `outbox_events` đã sinh ra nó; UQ `(source_event_id, user_id)` nên chạy lại không tạo trùng |
 | read_at | timestamptz | null = chưa đọc |
 | created_at | timestamptz | |
 
-IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor. `qa_reply` → người hỏi, khi người khác trả lời câu hỏi của họ dưới bài học/bài tập (learning-hub#139, migration `20261201050000_lesson_questions`); chuông không chép nội dung câu trả lời (có thể chứa lời giải), link tới `/<lessons|exercises>/<id>#q-<id câu hỏi>`. `peer_review` → thành viên có bài project vừa nhận góp ý chéo (learning-hub#142, migration `20261201080000_peer_reviews`): "Một bạn cùng học góp ý bài …", link `/exercises/<id>#peer-<submissionId>`; không nêu tên người góp ý, không chép nội dung góp ý.
+IX `(user_id, read_at, created_at desc)`. Người nhận: `review_completed` → thành viên nộp bài; `review_requested` → mentor và admin đang active (admin mở được trang review), trừ người nộp; `track_published` → mọi thành viên active, chỉ khi publish có **lộ trình mới** (sửa bài vẫn chỉ báo Discord); `review_message` → thành viên và mentor của review, trừ người viết (admin viết thì cả hai nhận); `review_thanks` → mentor được cảm ơn (learning-hub#41); `content_report` → người gửi báo lỗi nội dung, khi báo cáo chuyển sang `resolved` hoặc `dismissed` (learning-hub#121; không báo khi chính người xử lý là người gửi). `mentor_assignment` → khi admin gán, đổi hoặc bỏ mentor của mentee (learning-hub#131, migration `20261127000000_mentor_assignment_bell`): mentee ("Bạn có mentor ở …", link hồ sơ mentor; bỏ mentor thì "Bạn tạm chưa có mentor ở …"), mentor mới ("Bạn kèm thêm … ở …", link `/review?track=&mentee=`), mentor cũ khi đổi hoặc bỏ; không báo cho chính admin vừa thao tác. `study_reminder` → thành viên ngừng học 5 ngày (§3.16i, learning-hub#136): "Bạn đang ở bài X của <track>, còn N bài là xong chương", link bài tiếp theo; có mentor thì thêm "Mentor <tên> có thể giúp bạn" và `extra` = hồ sơ mentor. `qa_reply` → người hỏi, khi người khác trả lời câu hỏi của họ dưới bài học/bài tập (learning-hub#139, migration `20261201050000_lesson_questions`); chuông không chép nội dung câu trả lời (có thể chứa lời giải), link tới `/<lessons|exercises>/<id>#q-<id câu hỏi>`. `peer_review` → thành viên có bài project vừa nhận góp ý chéo (learning-hub#142, migration `20261201080000_peer_reviews`): "Một bạn cùng học góp ý bài …", link `/exercises/<id>#peer-<submissionId>`; không nêu tên người góp ý, không chép nội dung góp ý. `mentor_application` → người đăng ký làm mentor, khi admin duyệt hoặc từ chối (§3.16n, learning-hub#143): duyệt thì "Bạn đã là mentor của …", link `/review`, tập sự có mentor hướng dẫn thì `extra` = hồ sơ người hướng dẫn; từ chối thì link `/u/<login>#mentor-path`; ghi chú của admin không nằm trong chuông hay email.
 
 `notification_preferences` — lựa chọn email tóm tắt; không có dòng = tắt (mặc định):
 
@@ -726,6 +728,37 @@ PK `(user_id, week_start)`; UQ `(user_id, date_trunc('month', week_start))` → 
 
 Job hằng ngày trong API (`learning/study-reminders/`, khởi động trong `main.ts`, chạy từ 19:00 giờ VN, kiểm tra mỗi 10 phút). Chọn thành viên `active`, `study_reminders = true`, có enrollment `active` ở track `active`, và 5 ngày không học: không hoàn thành bài học, không nộp bài, không đăng ký track mới. Mỗi người tối đa 1 lời nhắc mỗi ngày, về track học gần nhất; mỗi track tối đa 1 lần mỗi 7 ngày; dừng track đó sau 3 lần nhắc liên tiếp mà thành viên chưa học lại. Quy tắc là pure function trong `reminder-rules.ts`. Ghi dòng `(user_id, day)` trước là "giữ chỗ": khởi động lại hay chạy nhiều tiến trình API cũng không nhắc trùng. Sau đó event `learning.study_reminder_due` → outbox `inbox.study_reminder` → chuông (và email tóm tắt nếu đã bật). Chỉ `StudyReminderRepository` ghi bảng này.
 
+### 3.16n `mentor_applications` [P2, learning-hub#143]
+**Mục đích:** lộ trình từ thành viên lên mentor. Thành viên đủ điều kiện gợi ý thấy nút "Đăng ký làm mentor" cho một lộ trình đã hoàn thành; admin duyệt hoặc từ chối ở `/admin/mentors`. Duyệt thì cấp vai trò `mentor` (nếu chưa có) và giao track (`track_mentors`, §3.15b), mặc định là "Mentor tập sự" kèm một mentor hướng dẫn. Không xoá dòng: đơn đã xử lý là lịch sử. Migration `20261201160000_mentor_applications` (cũng thêm `track_mentors.trainee`, `track_mentors.guide_mentor_id` và loại chuông `mentor_application`).
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| user_id | uuid | FK → users (restrict) — người đăng ký |
+| track_id | uuid | FK → tracks (restrict) |
+| motivation | text null | động lực, không bắt buộc; CHECK ≤ 500 ký tự |
+| status | text | CHECK `pending` \| `approved` \| `rejected`; default `pending` |
+| decided_by | uuid null | FK → users (admin), set null |
+| decided_at | timestamptz null | CHECK có khi và chỉ khi `status <> 'pending'` |
+| decision_note | text null | góp ý khi từ chối, thành viên đọc trên hồ sơ; CHECK ≤ 500 ký tự |
+| created_at | timestamptz | |
+| partial UQ | `(user_id, track_id) where status = 'pending'` | một đơn đang chờ mỗi thành viên mỗi track; bấm hai lần → 409. Bị từ chối thì đăng ký lại được |
+| IX | (status, created_at) | danh sách đơn chờ của admin, cũ nhất trước |
+| IX | (user_id) | thẻ "Lộ trình lên mentor" của thành viên |
+
+**Điều kiện gợi ý** (pure function `mentor-path-rules.ts`, hằng số trong `@hub/shared` `mentor-path.ts`), cho từng lộ trình:
+
+1. Đã hoàn thành lộ trình đó (`CompletedTracksReader`, giống chứng nhận).
+2. Ít nhất **3** câu trả lời Hỏi đáp được đánh dấu hữu ích (`MENTOR_PATH_MIN_HELPFUL_ANSWERS`, đếm bằng `QaHelperReader.helpfulAnswers`, §3.16j). Nhãn "Người giúp đỡ" chỉ cần 1; mentor trả lời câu hỏi hằng tuần nên 3 cho thấy thói quen chứ không phải một lần, mà vẫn đạt được trong một kỳ với CLB vài chục thành viên hoạt động.
+3. Ít nhất **2** góp ý chéo được đánh dấu hữu ích (`MENTOR_PATH_MIN_HELPFUL_PEER_REVIEWS`, `PeerReviewStatsReader.helpfulGiven`, §3.16k). Thấp hơn vì góp ý chéo chỉ có ở bài project; 2 đủ cho thấy thành viên đọc bài người khác và góp ý tử tế, việc chính của review.
+
+Hai số đếm tính trên toàn CLB, nên giống nhau cho mọi lộ trình. Đây là điều kiện **gợi ý**: server kiểm tra lại khi thành viên đăng ký, nhưng admin vẫn cấp vai trò mentor bằng tay được (trang Thành viên). Mentor đang phụ trách lộ trình không thấy nút.
+
+- **Duyệt và hai admin bấm cùng lúc:** đơn được "nhận" bằng `update … where status = 'pending'` trước khi cấp quyền; bên thua nhận 409, không cấp gì. Sau đó `UsersService.addRole` (transaction serializable như đổi vai trò, audit `role.set`) và `TrackMentorsService.assign` (audit `mentor.track_assign`). Giao track lỗi thì đơn quay về `pending` để admin sửa lựa chọn và thử lại; vai trò đã cấp thì giữ (đã có audit).
+- **Mentor tập sự:** `track_mentors.trainee = true` và `guide_mentor_id` (không bắt buộc: track mới có thể chưa có mentor nào). Hồ sơ `/u/<login>` hiện nhãn "Mentor tập sự" khi còn dòng mở `trainee = true` ở track đang hoạt động và người đó còn vai trò mentor. **Kết thúc:** admin bấm chip "tập sự · kết thúc" ở `/admin/mentors` (thường sau kỳ đầu); không tự hết hạn theo ngày, để admin xem người đó đã sẵn sàng chưa. Audit `mentor.trainee_end`.
+- **Audit:** `mentor_application.approve` (metadata `applicantLogin`, `track`, `trainee`, `guideLogin`), `mentor_application.reject` (kèm `note`; chỉ admin đọc nhật ký).
+- Chỉ module `mentor-path` đọc/ghi bảng này.
+
 ### 3.17 Phase 2 (chưa migrate)
 - Huy hiệu: đã làm bằng `user_badges` (§3.16d) thay cho thiết kế cũ `achievements` + `user_achievements`.
 
@@ -736,7 +769,7 @@ Job hằng ngày trong API (`learning/study-reminders/`, khởi động trong `m
 3. `submissions (user, exercise, attempt)` duy nhất; `idempotency_key` chống nộp trùng do bấm hai lần.
 4. `test_runs (provider, external_run_id)` duy nhất → webhook gửi lại không tạo bản ghi trùng.
 5. Tối đa 1 `review` đang mở / submission; mentor không tự review bài của chính mình (check ở tầng service + kiểm tra `reviewer_id <> submissions.user_id`).
-6. `mentor_assignments`: không tự làm mentor của mình; một assignment mở mỗi mentee/track. `track_mentors`: một dòng mở mỗi track/mentor.
+6. `mentor_assignments`: không tự làm mentor của mình; một assignment mở mỗi mentee/track. `track_mentors`: một dòng mở mỗi track/mentor. `mentor_applications`: một đơn đang chờ mỗi thành viên/track (§3.16n).
    `qa_reports`: mỗi thành viên báo cáo một câu hỏi hoặc câu trả lời một lần (§3.16j).
 7. FK `on delete restrict` cho nội dung ← dữ liệu người dùng (không xóa cứng nội dung đã có bài nộp).
 8. Check enum bằng `check (col in (…))` thay vì Postgres `enum` để migration đổi giá trị dễ hơn (Prisma dùng `String` + Zod/TS union).
