@@ -12,7 +12,7 @@ Thanh menu trên cùng (learning-hub#97) có ba phần, giống nhau trên mọi
 
 | Vị trí | Mục | Hiển thị cho |
 | --- | --- | --- |
-| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: không có link, chỉ nút **Đăng nhập**, vì mọi trang đều cần đăng nhập) |
+| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: chỉ **Lộ trình**, trang công khai duy nhất, cạnh nút **Đăng nhập**; learning-hub#165) |
 | Link chính thứ 4 | **Trưng bày** (`/showcase`, §12) | member không phải mentor/admin |
 | Link chính thứ 4 | **Review** + số bài đang chờ chưa ai nhận (`GET /reviews/queue/count`) | mentor, admin (với họ **Trưng bày** nằm trong menu tài khoản, ngay dưới **Hồ sơ của tôi**) |
 | Bên phải | 🔔 thông báo trong app | tài khoản `active` |
@@ -29,6 +29,11 @@ Quy tắc:
 - Quy tắc vai trò nằm ở `apps/web/src/components/site/nav.ts` (có test).
 
 ## 2. Sitemap
+
+**Trang công khai** (learning-hub#165): khách chưa đăng nhập xem được `/`, `/tracks`, `/tracks/<slug>` (tổng quan, "Bạn sẽ học được gì", mục lục chương và bài, mentor), `/tracks/<slug>/setup`, `/resources`, `/glossary` và `/contribute`, giống trang khóa học của Udemy hay Coursera. Tài khoản `pending` cũng thấy giao diện khách. Nội dung bài học, bài tập và mọi trang khác vẫn cần đăng nhập.
+
+- Nút **"Đăng nhập để học"** trên trang lộ trình dẫn tới `/login?next=/tracks/<slug>` (giữ cả `?cohort=` nếu có). Mở một trang cần đăng nhập (ví dụ `/lessons/<id>`) thì được chuyển sang `/login?next=<trang đó>`. Đăng nhập GitHub xong thì quay về đúng trang.
+- Cho máy tìm kiếm: `/sitemap.xml` chỉ liệt kê trang công khai. `/robots.txt` chặn các trang cần đăng nhập. Mỗi trang công khai có description, canonical, Open Graph và Twitter card; trang lộ trình có JSON-LD `Course` (`apps/web/src/lib/seo.ts`).
 
 ```mermaid
 flowchart TD
