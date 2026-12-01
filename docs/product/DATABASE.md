@@ -10,7 +10,7 @@
 | Nội dung (đọc là chính) | `tracks`, `modules`, `lessons`, `exercises`, `exercise_prerequisites`, `content_versions` | **Git** (DB là bản sao có chỉ mục; catalog chỉ được ghi khi **publish** một content version, sync chỉ ghi `content_versions`) |
 | Người dùng & quyền | `users`, `roles`, `user_roles`, `approved_emails` | DB |
 | Học tập | `enrollments`, `lesson_progress`, `submissions`, `test_runs`, `review_cards`, `review_settings` | DB |
-| Mentoring | `mentor_assignments`, `track_mentors`, `reviews`, `review_comments`, `review_thanks`, `content_reports`, `questions`, `answers`, `peer_reviews` | DB |
+| Mentoring | `mentor_assignments`, `track_mentors`, `reviews`, `review_comments`, `review_thanks`, `content_reports`, `questions`, `answers`, `qa_reports`, `peer_reviews` | DB |
 | Vận hành | `audit_logs` | DB |
 | Thông báo (MVP-Full) | `push_subscriptions` | DB |
 | Thông báo trong app (P2, F13) | `notifications`, `notification_preferences` | DB |
@@ -554,8 +554,8 @@ Ghi: chỉ module `content-reports` đọc/ghi bảng này. Trình duyệt chỉ
 
 Ghi: chỉ module `peer-reviews` đọc/ghi bảng này. Ẩn danh: người nộp bài thấy "Một bạn cùng học"; mentor và admin thấy tên người góp ý (trừ khi chính họ là người nộp). Chỉ người nộp, mentor và admin đọc được góp ý của một bài. Chưa có báo cáo/ẩn góp ý và đánh giá "hữu ích" (phần sau của learning-hub#142).
 
-### 3.16j `questions`, `answers` [P2, learning-hub#139]
-**Mục đích:** "Hỏi đáp" công khai dưới mỗi bài học và bài tập: thành viên hỏi, trả lời, đánh dấu đã giải quyết và câu trả lời hữu ích; mentor và admin ẩn bài vi phạm. Migration `20261201050000_lesson_questions`.
+### 3.16j `questions`, `answers`, `qa_reports` [P2, learning-hub#139]
+**Mục đích:** "Hỏi đáp" công khai dưới mỗi bài học và bài tập: thành viên hỏi, trả lời, đánh dấu đã giải quyết và câu trả lời hữu ích; thành viên báo cáo bài không phù hợp; mentor và admin ẩn bài vi phạm. Migration `20261201050000_lesson_questions` (phần 1) và `20261201150000_qa_reports` (phần 2: báo cáo).
 
 `questions`:
 
@@ -586,6 +586,28 @@ Ghi: chỉ module `peer-reviews` đọc/ghi bảng này. Ẩn danh: người n�
 | IX | (question_id, created_at), (author_id, created_at desc) | |
 
 Ghi: chỉ module `qa` đọc/ghi hai bảng này. **Che đáp án:** dưới bài tập, API không gửi nội dung câu trả lời cho thành viên chưa hoàn thành bài đó, trừ câu trả lời của chính họ và câu trả lời cho câu hỏi họ đặt; mentor và admin luôn thấy. Thành viên không thấy bài đã ẩn; staff thấy, có nhãn "Đã ẩn". Giới hạn 20 bài (câu hỏi + câu trả lời)/24 giờ/người: đếm và ghi trong một transaction sau `pg_advisory_xact_lock` theo id người đăng. Đổi trạng thái câu hỏi dùng `update … where status = <cũ>` nên hai lần bấm cùng lúc chỉ một lần thành công (lần kia 409). Audit: `qa.hide`, `qa.unhide` (loại bài, id, track); không chép nội dung bài.
+
+`qa_reports` (phần 2):
+
+| Cột | Kiểu | Ghi chú |
+| --- | --- | --- |
+| id | uuid | PK (v7) |
+| reporter_id | uuid | FK → users (restrict) |
+| question_id | uuid | null; FK → questions (cascade) |
+| answer_id | uuid | null; FK → answers (cascade). CHECK đúng một trong `question_id`, `answer_id` có giá trị |
+| reason | text | null; CHECK 1–300 ký tự — lý do ngắn, không bắt buộc |
+| status | text | default `open`; CHECK `open` \| `hidden` (staff ẩn bài) \| `dismissed` (staff giữ bài) |
+| resolved_by | uuid | null; FK → users (set null) |
+| resolved_at | timestamptz | null; CHECK `status = 'open'` đúng khi `resolved_at` null |
+| created_at | timestamptz | |
+| UQ | (reporter_id, question_id), (reporter_id, answer_id) | mỗi thành viên báo cáo một bài một lần (NULL không trùng nhau, nên mỗi khóa chỉ áp cho loại bài của nó) |
+| IX | (status, created_at), (question_id), (answer_id) | danh sách báo cáo đang mở; đóng báo cáo khi ẩn bài |
+
+Ghi báo cáo: chỉ module `qa`. Không báo cáo bài của mình, bài đã ẩn (404), hay câu trả lời còn bị che vì spoiler (403). Lần thứ hai → unique key → 409, kể cả hai lần bấm cùng lúc. Ẩn bài (`PATCH … {hidden: true}`) đóng mọi báo cáo đang mở của bài thành `hidden`; ẩn câu hỏi đóng cả báo cáo trên các câu trả lời của nó. "Bỏ qua báo cáo" đóng thành `dismissed`. Audit: `qa.report` (loại bài, id báo cáo, câu hỏi, track, có lý do hay không; **không** chép lý do) và `qa.report_resolve` (loại bài, câu hỏi, track, `outcome` `hidden`/`dismissed`, số báo cáo đã đóng).
+
+**Người giúp đỡ** (không thêm cột): số câu trả lời của một người có `helpful = true`, `hidden = false` và câu hỏi chưa ẩn; đếm bằng `QaHelperReader.helpfulAnswers(userId)` (module `qa` export, lộ trình member→mentor learning-hub#143 dùng lại), dùng index `(author_id, created_at desc)`. Hồ sơ `/u/<login>` hiện nhãn khi số này ≥ 1, chỉ hiện con số.
+
+**Câu hỏi chưa có trả lời** (trang `/admin/qa`): `status = 'open'`, không có câu trả lời nào `hidden = false`, track `active`, trong các track mentor đang phụ trách (`track_mentors` mở, §3.15b; admin: mọi track); dùng index `(track_id, status)`. Bài học/bài tập đã gỡ bị bỏ ra.
 
 ### 3.16f `notifications`, `notification_preferences` [P2, F13]
 **Mục đích:** chuông thông báo trong app và email tóm tắt tuỳ chọn (learning-hub#49). Migration `20261119120000_notifications`.
@@ -704,6 +726,7 @@ Job hằng ngày trong API (`learning/study-reminders/`, khởi động trong `m
 4. `test_runs (provider, external_run_id)` duy nhất → webhook gửi lại không tạo bản ghi trùng.
 5. Tối đa 1 `review` đang mở / submission; mentor không tự review bài của chính mình (check ở tầng service + kiểm tra `reviewer_id <> submissions.user_id`).
 6. `mentor_assignments`: không tự làm mentor của mình; một assignment mở mỗi mentee/track. `track_mentors`: một dòng mở mỗi track/mentor.
+   `qa_reports`: mỗi thành viên báo cáo một câu hỏi hoặc câu trả lời một lần (§3.16j).
 7. FK `on delete restrict` cho nội dung ← dữ liệu người dùng (không xóa cứng nội dung đã có bài nộp).
 8. Check enum bằng `check (col in (…))` thay vì Postgres `enum` để migration đổi giá trị dễ hơn (Prisma dùng `String` + Zod/TS union).
 

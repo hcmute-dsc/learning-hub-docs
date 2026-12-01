@@ -22,7 +22,7 @@ learning-hub/                  # monorepo (pnpm workspace)
           reviews/             # review + comment
           mentorship/          # track_mentors (mentor phụ trách track), mentor_assignments
           peer-reviews/        # [P2] review chéo bài project (learning-hub#142), peer_reviews
-          qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers
+          qa/                  # hỏi đáp dưới bài học/bài tập: questions, answers, qa_reports
           spaced-review/       # [P2] "Ôn tập 5 phút": review_cards, review_settings
           notifications/       # phát thông báo (port NotificationChannel)
           audit/               # ghi/đọc audit_logs
@@ -125,11 +125,18 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - S: `MentorshipService`, `AssignmentStateMachine` (domain). R: `MentorAssignmentRepository`.
 - Cấu hình (chốt theo học kỳ, không hard-code): `MENTOR_MAX_MENTEES` (mặc định 5, số mentee `active` của một mentor trên mọi track; env của api, có trong `.env.example`), `REVIEW_TARGET_HOURS` (mặc định 72, chỉ là mục tiêu để hiển thị/đo). MVP đọc từ env; sau có thể chuyển thành setting admin.
 - E: `MentorRequested`, `MentorAssigned`, `MentorshipEnded`. D: `users`.
+- Đọc cho module khác: `MentorTracksReader.activeFor(mentorId)` — các track đang `active` mà mentor phụ trách (`track_mentors` chưa kết thúc, learning-hub#120). `qa` dùng để lọc "Câu hỏi chưa có trả lời".
 
 ### peer-reviews [P2]
 - **Trách nhiệm:** review chéo bài project (learning-hub#142, DATABASE §3.16k). Thành viên đã có bài được duyệt góp ý theo rubric cho bài cùng bài tập của bạn khác đang chờ mentor. Chỉ góp ý: không đổi bài nộp. Ẩn danh với người nộp; mentor và admin thấy tên.
 - C: `PeerReviewsController`. S: `PeerReviewsService`; luật thuần trong `peer-review-rules.ts` (ai được góp ý/đọc, khớp rubric, ẩn danh, chọn bài để mời, giới hạn 5 góp ý/ngày theo giờ VN).
 - E: `PeerReviewGiven` (`peer_review.given`). D: `submissions` (rubric, người nộp, đã hoàn thành chưa), `users` (tên cho mentor).
+
+### qa [P2]
+- **Trách nhiệm:** "Hỏi đáp" dưới bài học và bài tập ([learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139), DATABASE §3.16j): hỏi, trả lời, đã giải quyết / hữu ích, che đáp án dưới bài tập, mentor/admin ẩn bài; phần 2: thành viên báo cáo bài, nhãn "Người giúp đỡ" trên hồ sơ, trang staff `/admin/qa` (bài bị báo cáo, câu hỏi chưa có trả lời).
+- C: `QaController` (`/qa/...`), `QaHelperController` (`GET /members/{login}/qa-helper`). S: `QaService` (thread, hỏi, trả lời, đổi trạng thái), `QaReportsService` (báo cáo, bỏ qua, đóng báo cáo khi ẩn bài, dấu báo cáo trong thread), `QaStaffService` (danh sách cho `/admin/qa`). Luật thuần trong `qa-rules.ts` (che đáp án, ai báo cáo được, gom báo cáo, phạm vi câu hỏi chưa trả lời, ngưỡng người giúp đỡ).
+- Đọc cho module khác: `QaHelperReader.helpfulAnswers(userId)` — số câu trả lời được đánh dấu hữu ích mà thành viên còn thấy (lộ trình member→mentor, learning-hub#143).
+- E: `qa.answer_posted` (chuông `qa_reply`), `qa.moderated` (audit `qa.hide`/`qa.unhide`), `qa.reported` (audit `qa.report`), `qa.reports_resolved` (audit `qa.report_resolve`). Không event nào chép nội dung bài hay lý do báo cáo. D: `catalog` (bài còn publish, tiêu đề), `submissions` (đã hoàn thành bài tập chưa), `mentorship` (`MentorTracksReader`), `users` (login → user cho hồ sơ).
 
 ### showcase
 - **Trách nhiệm:** trang trưng bày dự án cuối khóa ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)): thành viên đăng bài capstone đã được duyệt, sửa, gỡ; admin gỡ được mọi dự án. Bảng `showcase_entries` (DATABASE §3.16l).
@@ -267,6 +274,10 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /qa/questions/{id}/answers` | đã đăng nhập | P2 | `{ body ≤ 4000 }` → 201 `{ id }`; câu hỏi đã ẩn → 404; cùng giới hạn 20/24 giờ; người khác trả lời thì chuông `qa_reply` cho người hỏi (event `qa.answer_posted`) |
 | `PATCH /qa/questions/{id}` | đã đăng nhập | P2 | đúng một trường: `{resolved}` (người hỏi, mentor, admin; lặp lại → 409) hoặc `{hidden}` (mentor, admin; ghi audit `qa.hide`/`qa.unhide`) → 204 |
 | `PATCH /qa/answers/{id}` | đã đăng nhập | P2 | `{helpful}` (người hỏi, mentor, admin) hoặc `{hidden}` (mentor, admin; ghi audit) → 204 |
+| `POST /qa/questions/{id}/report`, `POST /qa/answers/{id}/report` | đã đăng nhập | P2 | `{ reason? ≤ 300 }` → 201 `{ id }`. Không báo cáo bài của mình (403), bài đã ẩn (404), câu trả lời còn bị che vì spoiler (403); lần hai → 409 (unique key). Audit `qa.report` không chép lý do. Thread (`GET /qa/questions`) có thêm `reportCount` (chỉ staff, số báo cáo đang mở) và `reportedByMe` |
+| `GET /qa/staff` | mentor, admin | P2 | trang `/admin/qa`: `reported` (báo cáo đang mở ở mọi track, gom theo bài, cũ nhất trước, tối đa 200 báo cáo; người báo cáo, lý do, đoạn trích bài), `unanswered` (câu hỏi đang mở không có câu trả lời nào chưa ẩn, trong track mentor phụ trách; admin mọi track; bỏ bài đã gỡ; cũ nhất trước, tối đa 50), `scope` |
+| `POST /qa/reports/dismiss` | mentor, admin | P2 | `{ post: question\|answer, id }` → 204: giữ bài, báo cáo đang mở thành `dismissed`; không còn báo cáo mở → 409. Ẩn bài bằng `PATCH … {hidden: true}` thì báo cáo thành `hidden`. Audit `qa.report_resolve` (`outcome`, số báo cáo) |
+| `GET /members/{login}/qa-helper` | thành viên | P2 | `{ helpfulAnswers, helper }`: chỉ con số, không nội dung; câu trả lời đã ẩn hoặc dưới câu hỏi đã ẩn không tính. 404 như hồ sơ |
 | `GET /content-reports?track=&status=` | mentor, admin | MVP-Full | danh sách mới nhất trước (tối đa 200), `counts` theo trạng thái, `options.tracks`, `canCreateIssues`; chỉ GitHub login của người báo, không email |
 | `GET /content-reports/counts?track=` | mentor, admin | MVP-Full | số báo cáo theo trạng thái (trang thống kê track hiện số `open`) |
 | `PATCH /content-reports/{id}` | mentor, admin | MVP-Full | `{status?, staffNote?, updatedAt}` (`updatedAt` = bản người sửa đã thấy); chuyển trạng thái sai, hoặc báo cáo đã bị người khác sửa → 409; đóng (`resolved`/`dismissed`) thì báo chuông cho người gửi; ghi audit `content_report.status` |
