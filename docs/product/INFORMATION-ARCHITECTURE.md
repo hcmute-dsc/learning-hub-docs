@@ -30,6 +30,11 @@ Quy tắc:
 
 ## 2. Sitemap
 
+**Trang công khai** (learning-hub#165): khách chưa đăng nhập xem được `/`, `/tracks`, `/tracks/<slug>` (tổng quan, "Bạn sẽ học được gì", mục lục chương và bài, mentor), `/tracks/<slug>/setup`, `/resources`, `/glossary` và `/contribute`, giống trang khóa học của Udemy hay Coursera. Tài khoản `pending` cũng thấy giao diện khách. Nội dung bài học, bài tập và mọi trang khác vẫn cần đăng nhập.
+
+- Nút **"Đăng nhập để học"** trên trang lộ trình dẫn tới `/login?next=/tracks/<slug>` (giữ cả `?cohort=` nếu có). Mở một trang cần đăng nhập (ví dụ `/lessons/<id>`) thì được chuyển sang `/login?next=<trang đó>`. Đăng nhập GitHub xong thì quay về đúng trang.
+- Cho máy tìm kiếm: `/sitemap.xml` chỉ liệt kê trang công khai. `/robots.txt` chặn các trang cần đăng nhập. Mỗi trang công khai có description, canonical, Open Graph và Twitter card; trang lộ trình có JSON-LD `Course` (`apps/web/src/lib/seo.ts`).
+
 ```mermaid
 flowchart TD
   Home[" Landing"]
