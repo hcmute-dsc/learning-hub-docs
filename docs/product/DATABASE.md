@@ -303,10 +303,11 @@ Tiến độ **exercise** không có bảng riêng: suy ra từ `submissions` (c
 | note | text | |
 | status | text | `submitted`, `testing`, `passed`, `failed`, `awaiting_review`, `approved`, `changes_requested`, `errored` |
 | idempotency_key | text | UQ `(user_id, idempotency_key)` where not null |
+| shared_at | timestamptz | null = không chia sẻ (mặc định). Thời điểm thành viên bật "Chia sẻ lời giải" (§3.16m, learning-hub#40); CHECK chỉ khi `source_type` là `github_pr`, `github_commit`, `link` |
 | submitted_at, updated_at | timestamptz | |
 
-IX: `(user_id, exercise_id, attempt desc)`, `(status, submitted_at)` (hàng đợi), `(repo_full_name, head_sha)` (map webhook).
-Quy tắc: submission **bất biến** về nội dung bài nộp; chỉ `status`/`updated_at` đổi. Không xóa cứng (xem retention).
+IX: `(user_id, exercise_id, attempt desc)`, `(status, submitted_at)` (hàng đợi), `(repo_full_name, head_sha)` (map webhook), `(exercise_id, submitted_at desc) where shared_at is not null` (lời giải cộng đồng, §3.16m).
+Quy tắc: submission **bất biến** về nội dung bài nộp; chỉ `status`/`updated_at` đổi, và `shared_at` do chính thành viên bật/tắt (không đổi `updated_at`). Không xóa cứng (xem retention).
 
 ### 3.12b `test_runs` [MVP]
 | Cột | Kiểu | Ghi chú |
@@ -636,6 +637,23 @@ IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 gi�
 
 Ghi: chỉ module `showcase` đọc/ghi bảng này; nó chỉ đọc `exercises.capstone` và `submissions` đã duyệt. Gỡ dự án là xoá dòng. Thành viên bị khoá hoặc đã xoá không hiện trên trang (dòng vẫn giữ). Link chỉ nhận `https:` (không `javascript:`, `data:`, không `user:pass@`), kiểm cả ở Zod và CHECK. Audit: `showcase.remove` khi admin gỡ dự án của người khác (chủ dự án, track); thành viên tự đăng hay tự gỡ không ghi audit. Đợt (cohort) và bình chọn "dự án được yêu thích" làm ở phần sau của learning-hub#140.
 
+### 3.16m Lời giải cộng đồng: `submissions.shared_at` [P2, learning-hub#40]
+**Mục đích:** làm xong bài thì xem được lời giải các bạn khác chọn chia sẻ, giống mục "Community solutions" của Exercism. Không có bảng riêng: một cột `shared_at` trên `submissions` (§3.12). Migration `20261201120000_community_solutions`.
+
+| Phần | Ghi chú |
+| --- | --- |
+| `shared_at` | timestamptz, null = không chia sẻ (mặc định). Bật thì ghi thời điểm, tắt thì về null: bài nộp rời danh sách ngay |
+| CHECK `submissions_shared_source_chk` | `shared_at is null or source_type in ('github_pr', 'github_commit', 'link')`. Quiz sẽ lộ đáp án; self-check không có gì để chia sẻ |
+| IX `submissions_shared_idx` | `(exercise_id, submitted_at desc) where shared_at is not null`: danh sách của một bài, mới nhất trước; chỉ dòng đã chia sẻ |
+
+Quy tắc (hàm thuần `apps/api/src/modules/submissions/community-solutions.ts`, có unit test):
+- Chỉ chủ bài nộp bật/tắt được (bài của người khác → 404). Chỉ **bật** được cho bài nộp đã hoàn thành bài tập: `approved`, hoặc `passed` khi bài không cần review (cùng định nghĩa `completesExercise` trong `exercise-state.ts`); chưa xong → 409. **Tắt** thì lúc nào cũng được.
+- Bật/tắt không đổi `updated_at`: cột này là thời điểm hoàn thành của bài `passed` (bảng xếp hạng, mục tiêu tuần, báo cáo). Câu update so khớp `updated_at`, nên nếu grader vừa đổi bài nộp thì trả 409, không ghi đè.
+- Danh sách dưới một bài: **mỗi thành viên một lời giải**, là bài nộp mới nhất đang chia sẻ mà vẫn hoàn thành bài và có link `https://` an toàn. Mới nhất trước, tối đa 50. Thành viên bị khoá hoặc đã xoá không hiện (dòng vẫn giữ).
+- Ai xem: xem SECURITY §2. Chỉ trả login GitHub, tên hiển thị, avatar, link, ngày nộp; không bao giờ có email hay ghi chú (`note`) của bài nộp.
+- Chỉ bài `code` (gồm bài SQL nộp bằng PR/commit) và `project`. Khi có `source_type = 'sql_query'` (§3.12, MVP-Full) thì cân nhắc thêm vào CHECK để chia sẻ câu SQL.
+- Không ghi audit: thành viên đổi dữ liệu của chính mình (như tự gỡ dự án ở §3.16l).
+
 ### 3.16h `weekly_goals`, `vacation_weeks` [MVP-Full, learning-hub#135]
 **Mục đích:** mục tiêu tuần và tuần nghỉ phép (PRD §6.1; migration `20261201020000_weekly_goals`). Tuần đặt tên bằng ngày thứ Hai (giờ VN), kiểu `date`.
 
@@ -695,6 +713,7 @@ Job hằng ngày trong API (`learning/study-reminders/`, khởi động trong `m
 | submissions | `(status, submitted_at)` where status in (`awaiting_review`) | Hàng đợi mentor |
 | submissions | `(user_id, submitted_at desc)` | Lịch sử cá nhân |
 | submissions | `(repo_full_name, head_sha)` | Khớp webhook |
+| submissions | `(exercise_id, submitted_at desc)` where `shared_at is not null` | Lời giải cộng đồng (§3.16m) |
 | lesson_progress | `(user_id, status)` | Dashboard |
 | enrollments | `(user_id, status)` | Dashboard |
 | lessons/exercises | `(module_id, position)` | Render module |

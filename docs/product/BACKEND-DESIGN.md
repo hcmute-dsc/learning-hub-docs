@@ -103,6 +103,7 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 - C: `SubmissionsController` (`POST /exercises/{id}/submissions`, `GET /submissions/{id}`, `GET /me/submissions`, `POST /submissions/{id}/rerun`).
 - S: `SubmitSolutionService`, `SubmissionStateMachine` (domain). R: `SubmissionRepository`. Port: `RepoReader`.
 - Trạng thái exercise của member (gồm khóa/mở theo prerequisite) là hàm thuần trong `submissions/exercise-state.ts` (`exerciseState`, `statesWithPrerequisites`); `ExerciseStateService` nạp dữ liệu và được export cho `learning`.
+- Lời giải cộng đồng [P2, learning-hub#40]: `CommunitySolutionsController` (`GET /exercises/{id}/community-solutions`, `PUT /submissions/{id}/share`), `CommunitySolutionsService`; luật (bài nộp nào chia sẻ được, mỗi người một lời giải, ai xem) là hàm thuần trong `submissions/community-solutions.ts`. Cột `submissions.shared_at` (DATABASE §3.16m). Không có `@Roles`: quyền phụ thuộc dữ liệu nên service kiểm.
 - E: `SubmissionCreated`, `SubmissionPassed`, `SubmissionFailed`, `SubmissionAwaitingReview`, `SubmissionApproved`, `SubmissionChangesRequested`. D: `catalog`, `common`. **Không bao giờ** import `learning` (learning phụ thuộc submissions, không ngược lại).
 
 ### assessments
@@ -231,7 +232,9 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /exercises/{id}/quiz-attempts` | member | MVP | chấm tức thì |
 | `POST /exercises/{id}/hints/{position}` | member | P2 | mở một hint (F11): 201 lần đầu, 200 nếu đã mở; 409 nếu sai thứ tự, chưa đủ `cost` lần nộp hoặc bài đang khóa; 404 nếu không có hint đó. `GET /exercises/{id}` trả `hints` (chỉ hint đã mở) và `solution` (nội dung chỉ khi member đã hoàn thành bài) |
 | `GET /submissions/{id}` | chủ bài / mentor được giao / admin | MVP | + `testRuns[]`, `reviews[]` |
-| `GET /me/submissions?exerciseId=` | member | MVP | cursor |
+| `GET /me/submissions?exerciseId=` | member | MVP | cursor. Mỗi `SubmissionView` có `shared` (đang chia sẻ) và `canShare` (PR/commit/link đã hoàn thành bài, learning-hub#40) |
+| `GET /exercises/{id}/community-solutions` | đã đăng nhập | P2 | lời giải cộng đồng ([learning-hub#40](https://github.com/hcmute-dsc/learning-hub/issues/40)): `{ applies, unlocked, total, solutions }`. `applies = false` với bài `quiz`/`self_check`. `solutions` (mỗi thành viên active một lời giải: `member` {id, githubLogin, displayName, avatarUrl}, `sourceType`, `sourceUrl`, `submittedAt`, `mine`; mới nhất trước, tối đa 50) chỉ có khi người xem đã hoàn thành bài hoặc là mentor/admin; nếu chưa thì `[]`, chỉ có `total`. Không bao giờ có email |
+| `PUT /submissions/{id}/share` | chủ bài nộp | P2 | `{ shared: boolean }` (`shareSubmissionSchema`) → `{ shared }`. Bật chỉ cho bài nộp đã hoàn thành bài (approved, hoặc passed khi không cần review) loại PR/commit/link, nếu không thì 409; tắt lúc nào cũng được. Bài của người khác hoặc không có → 404. Gửi lại cùng giá trị thì không đổi gì; không đổi `updated_at` |
 | `POST /mentorship/requests` | member | MVP | |
 | `GET /reviews/queue?track=&mentee=` | mentor | MVP | cũ nhất trước, tối đa 200 dòng; `track` = slug, `mentee` = GitHub login (không phân biệt hoa thường); kèm `stats` (đang chờ, đã nhận, quá hạn, chờ lâu nhất, mentee không hoạt động ≥ 14 ngày) và `options` (track, mentee của mentor) |
 | `GET /reviews/queue/count` | mentor | MVP | `{ unclaimed }`: số bài đang chờ mà chưa mentor nào nhận, mọi track. Số trên link "Review" ở thanh menu (learning-hub#97); một câu `count`, không trả dòng |
