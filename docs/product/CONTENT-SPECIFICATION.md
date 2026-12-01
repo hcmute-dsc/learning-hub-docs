@@ -225,6 +225,27 @@ Nội dung Markdown (CommonMark + bảng + khối code có ngôn ngữ). Ảnh d
 
 **Tóm tắt bài (`summary`)** ([learning-hub#171](https://github.com/hcmute-dsc/learning-hub/issues/171)): tuỳ chọn, **một đoạn** (không có dòng trống), tối đa **400 ký tự** sau khi bỏ khoảng trắng đầu/cuối. Nhận cú pháp inline giống `summary` của track: link `[chữ](/đường-dẫn)` hoặc `[chữ](https://…)` và `code`; link khác chỉ hiện chữ. Web hiện tóm tắt dưới tên bài trong mục lục track (chữ nhỏ, tối đa 2 dòng; link chỉ hiện chữ vì cả dòng đã là link), ở đầu trang bài học, và dùng bản bỏ cú pháp làm `<meta name="description">` của trang bài. Viết dài nhiều dòng thì dùng `summary: >-` (YAML gộp các dòng thành một). Bài không ghi `summary` giữ nguyên `content_hash` như trước khi có trường này.
 
+**Lệnh khác nhau theo hệ điều hành** ([learning-hub#181](https://github.com/hcmute-dsc/learning-hub/issues/181)): viết mỗi phiên bản trong một khối code riêng và ghi hệ điều hành trong meta của fence, `os=` nhận `windows`, `macos`, `linux` hoặc nhiều giá trị cách nhau bằng dấu phẩy (không dấu cách, chữ thường). Các khối có `os=` đặt liền nhau (chỉ cách nhau bởi dòng trống) thành **một bộ tab**:
+
+````markdown
+Gọi thử server vừa chạy:
+
+```powershell os=windows
+curl.exe http://localhost:8080
+```
+
+```bash os=macos,linux
+curl http://localhost:8080
+```
+````
+
+- Hub hiện bộ tab **Windows | macOS | Linux** (chỉ các hệ điều hành có khối), mỗi khối giữ nút Chép riêng; khối `macos,linux` hiện ở cả hai tab. Tab mở sẵn là hệ điều hành của máy người xem; người xem đổi tab thì lựa chọn được nhớ (trình duyệt) và mọi bộ tab trên trang đổi theo. Chưa có JS thì mọi khối hiện kèm nhãn hệ điều hành.
+- Trên GitHub các khối vẫn hiện bình thường, lần lượt từng khối.
+- Dùng cho bài học, đề bài, hint, `docs/setup.md`, `docs/resources.md`. Khối không có `os=` hiện như cũ; một khối có `os=` đứng riêng là bộ tab chỉ có một tab.
+- **Quy tắc viết:** lệnh khác nhau theo hệ điều hành thì dùng tab `os=`, **không** viết một lệnh rồi thêm câu kiểu "Trên Windows gõ `curl.exe …`". Người học nhìn tab của máy mình là chép được ngay, không phải đọc cả đoạn để biết dòng nào dành cho mình. Lệnh giống nhau trên mọi máy thì để một khối, không cần `os=`.
+- Validator từ chối giá trị `os` lạ (`os=ubuntu`, `os=Windows`, `os=`) và một hệ điều hành có hai khối trong cùng bộ tab (§4).
+- Ví dụ: `content-example/tracks/git-github-basics/.../lessons/first-commit.md`.
+
 Giới hạn: Markdown ≤ 200 KB; ảnh ≤ 500 KB/ảnh (dự kiến, chưa kiểm tra). **Ngoài khối code**, validator từ chối `<script>`, `<iframe>`, `javascript:` và thuộc tính sự kiện inline (`onclick=`…); bên trong khối ``` hoặc inline code thì được phép (vd bài HTML cần minh họa `<script>`). Web vẫn sanitize khi render.
 
 ### 3.4 Exercise — `exercise.yaml` + `statement.md`
@@ -358,6 +379,7 @@ Validator không dừng ở lỗi đầu tiên: trả về **toàn bộ** lỗi 
 | Prerequisite graph | đồ thị prerequisite của exercise có vòng (phải là DAG) | Đã làm |
 | File | file mồ côi (module/lesson/exercise có trong thư mục nhưng không được liệt kê); exercise thiếu `statement.md` | Đã làm |
 | Nội dung | Markdown > 200 KB; `<script>`, `<iframe>`, `javascript:`, thuộc tính sự kiện inline **ngoài khối code** | Đã làm |
+| Tab hệ điều hành | fence có `os=` với giá trị không phải `windows`/`macos`/`linux`; một hệ điều hành có hai khối trong cùng bộ tab (§3.3) | Đã làm |
 | Quiz | `answer` ngoài phạm vi option, ít hơn 2 option, `id` câu hỏi trùng | Đã làm |
 | Hint | tên file không phải `NN.md`; số thứ tự có chỗ trống; quá 10 hint; hint rỗng; front matter sai (`cost` ngoài 0–100, trường lạ) | Đã làm |
 | Trang track | file `.md` khác `setup.md`/`resources.md` trong `docs/` của track (thường do gõ sai tên); trang rỗng; trang có front matter; Markdown vi phạm luật nội dung | Đã làm |
