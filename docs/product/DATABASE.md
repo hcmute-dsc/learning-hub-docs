@@ -627,6 +627,7 @@ IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 gi�
 | user_id | uuid | FK → users (restrict) |
 | exercise_id | uuid | FK → exercises (restrict) — bài có `capstone = true` |
 | track_id | uuid | FK → tracks (restrict) — chép từ bài, để lọc theo track không cần join |
+| title | text | not null; CHECK ≤ 80 ký tự — tên dự án do thành viên đặt (API bắt buộc 1–80). Dòng có trước migration `20261201123000_showcase_title` là `''`, API trả tên bài tập thay vào |
 | description | text | not null; CHECK 1–500 ký tự, thành viên tự viết |
 | repo_url | text | not null; CHECK `https://…`, tối đa 500 ký tự — chép từ link của bài nộp **đã duyệt** mới nhất; thành viên không tự nhập |
 | demo_url | text | null; CHECK `https://…`, tối đa 500 ký tự |
@@ -635,7 +636,7 @@ IX một phần `(last_digest_at) where email_digest`. Email gửi sau 8:00 gi�
 | UQ | (user_id, exercise_id) | mỗi thành viên một dự án mỗi capstone; đăng lại là sửa dòng cũ |
 | IX | (track_id, published_at desc), (published_at desc) | danh sách mới nhất, lọc theo track |
 
-Ghi: chỉ module `showcase` đọc/ghi bảng này; nó chỉ đọc `exercises.capstone` và `submissions` đã duyệt. Gỡ dự án là xoá dòng. Thành viên bị khoá hoặc đã xoá không hiện trên trang (dòng vẫn giữ). Link chỉ nhận `https:` (không `javascript:`, `data:`, không `user:pass@`), kiểm cả ở Zod và CHECK. Audit: `showcase.remove` khi admin gỡ dự án của người khác (chủ dự án, track); thành viên tự đăng hay tự gỡ không ghi audit. Đợt (cohort) và bình chọn "dự án được yêu thích" làm ở phần sau của learning-hub#140.
+Ghi: chỉ module `showcase` đọc/ghi bảng này; nó chỉ đọc `exercises.capstone` và `submissions` đã duyệt. Gỡ dự án là xoá dòng. Thành viên bị khoá hoặc đã xoá không hiện trên trang (dòng vẫn giữ). Link chỉ nhận `https:` (không `javascript:`, `data:`, không `user:pass@`), kiểm cả ở Zod và CHECK. Audit: `showcase.remove` khi admin gỡ dự án của người khác (chủ dự án, track); thành viên tự đăng hay tự gỡ không ghi audit. Lọc theo đợt (`GET /showcase?cohort=`) đọc `enrollments.cohort` của chủ dự án trong `track_id` của dự án; không lưu đợt trong bảng này. Ảnh chụp dự án và bình chọn "dự án được yêu thích" làm ở phần sau của learning-hub#140.
 
 ### 3.16m Lời giải cộng đồng: `submissions.shared_at` [P2, learning-hub#40]
 **Mục đích:** làm xong bài thì xem được lời giải các bạn khác chọn chia sẻ, giống mục "Community solutions" của Exercism. Không có bảng riêng: một cột `shared_at` trên `submissions` (§3.12). Migration `20261201120000_community_solutions`.

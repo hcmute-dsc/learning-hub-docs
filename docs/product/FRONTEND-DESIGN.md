@@ -56,6 +56,7 @@ Khớp INFORMATION-ARCHITECTURE. Đường dẫn dùng `slug` (đọc được) 
 | `/me/settings` | Cài đặt: thông báo (Web Push theo thiết bị), hiện mình trên bảng xếp hạng (opt-in) — MVP-Full | dynamic |
 | `/leaderboard` | Bảng xếp hạng theo học kỳ hoặc tuần, lọc theo lộ trình: bục top 3, hạng 4–10, hạng của mình, lưu ảnh — MVP-Full | dynamic |
 | `/leaderboard/image` | Ảnh PNG của bảng (vuông 1080×1080 hoặc ngang 1200×630) để đăng fanpage/website — learning-hub#88 | dynamic |
+| `/showcase` | Trang trưng bày dự án cuối khóa: lọc theo lộ trình, đợt học (`?cohort=`, `-` = tự học) và thành viên (`?member=`); form đăng ở trang bài capstone (INFORMATION-ARCHITECTURE §12) — P2, learning-hub#140 | dynamic |
 | `/review`, `/review/[submissionId]` | Hàng đợi, màn hình review | dynamic (mentor) |
 | `/admin/...` | Users, mentorship, content versions, audit | dynamic (admin) |
 
