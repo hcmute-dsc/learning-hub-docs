@@ -152,6 +152,13 @@ File **tuỳ chọn** cạnh `track.yaml`: danh sách chữ tiếng Anh của tr
 - Sync/publish lưu từ điển theo phiên bản nội dung như mọi trường của track (DATABASE `tracks.glossary`, `lessons.terms`). Sửa `glossary.yaml` làm track hiện "Sửa"; sửa `terms:` làm bài đó hiện "Sửa".
 - Ví dụ: `learning-hub/content-example/tracks/git-github-basics/glossary.yaml` và `tracks/example-track/glossary.yaml` trong `learning-hub-track-template`.
 
+**`summary` của track và chương** (learning-hub#164): 1–2 câu, nhận Markdown inline tối giản:
+
+- Link `[chữ](/tracks/actions-docker)` tới trang trong site, hoặc `[chữ](https://…)` ra ngoài (mở tab mới). Link khác (`http:`, `//host`, đường dẫn tương đối, `javascript:`) chỉ hiện chữ. Đường dẫn không được chứa dấu cách hay `)`.
+- Code `` `docker compose` ``.
+- Không có in đậm, danh sách hay xuống dòng. Ở thẻ track trong danh sách `/tracks` và thẻ `<meta name="description">`, cú pháp bị bỏ, chỉ còn chữ.
+- Chỉ link tới track đã publish; link tới track chưa có sẽ ra 404.
+
 ### 3.2 Module — `module.yaml`
 
 ```yaml
