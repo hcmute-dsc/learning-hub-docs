@@ -61,6 +61,7 @@ flowchart TD
   AdminVer["admin/content/versions/id"]
   AdminAudit["admin/audit"]
   AdminReportsContent["admin/content-reports"]
+  AdminQa["admin/qa"]
   Contribute["contribute"]
   Home --> Login --> Pending
   Login --> Dash
@@ -85,6 +86,7 @@ flowchart TD
   Dash --> AdminContent --> AdminVer
   Dash --> AdminAudit
   Dash --> AdminReportsContent
+  Dash --> AdminQa
   Dash --> Contribute
 ```
 
@@ -125,7 +127,7 @@ Module
  ├─ Lesson 1 … n   (đọc)
  └─ Exercise 1 … n (làm)
 ```
-Trang **Lesson** gồm: breadcrumb (Track › Module › Lesson), mục tiêu bài, nội dung Markdown (lần đầu mỗi từ mới có gạch chân chấm và chú thích), hộp "Từ mới trong bài" thu gọn ở cuối nội dung (khi bài có `terms:`, CONTENT-SPECIFICATION §3.1c), mục lục (desktop), khối "Bài tập liên quan", điều hướng Trước/Sau, nút **Đánh dấu đã học**, nút **Báo lỗi nội dung** (hộp thoại ghi rõ bài/trang và lộ trình đang báo; loại lỗi là các nút chọn có icon (radio, dùng phím mũi tên); mô tả viết Markdown với tab Viết / Xem trước, nút chèn khối code và mẫu "Sai: … / Nên là: …"; đoạn trích (font code) lấy từ chữ đang bôi đen; `Ctrl/⌘+Enter` để gửi; cũng có trên trang bài tập, Từ vựng, Cài đặt / Tài liệu thêm; tối đa 10 lần/24 giờ, learning-hub#121, [#125](https://github.com/hcmute-dsc/learning-hub/issues/125)), mục **Hỏi đáp** ở cuối trang [P2] (cũng có trên trang bài tập; đặt câu hỏi, trả lời, viết Markdown với cùng bộ render an toàn như báo lỗi nội dung; câu hỏi chưa ai trả lời lên trước; người hỏi, mentor và admin đánh dấu "đã giải quyết" và câu trả lời "hữu ích"; mentor và admin ẩn bài vi phạm; dưới bài tập, câu trả lời bị che cho đến khi người xem làm xong bài, trừ người đặt câu hỏi đó; tối đa 20 bài/24 giờ; [learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139)), liên kết "Sửa trên GitHub" [P2] (chỉ admin, mentor và content_maintainer thấy, cả trên trang Từ vựng và Cài đặt / Tài liệu thêm; thành viên dùng nút "Báo lỗi nội dung", [learning-hub#122](https://github.com/hcmute-dsc/learning-hub/issues/122)), dấu thời gian cập nhật.
+Trang **Lesson** gồm: breadcrumb (Track › Module › Lesson), mục tiêu bài, nội dung Markdown (lần đầu mỗi từ mới có gạch chân chấm và chú thích), hộp "Từ mới trong bài" thu gọn ở cuối nội dung (khi bài có `terms:`, CONTENT-SPECIFICATION §3.1c), mục lục (desktop), khối "Bài tập liên quan", điều hướng Trước/Sau, nút **Đánh dấu đã học**, nút **Báo lỗi nội dung** (hộp thoại ghi rõ bài/trang và lộ trình đang báo; loại lỗi là các nút chọn có icon (radio, dùng phím mũi tên); mô tả viết Markdown với tab Viết / Xem trước, nút chèn khối code và mẫu "Sai: … / Nên là: …"; đoạn trích (font code) lấy từ chữ đang bôi đen; `Ctrl/⌘+Enter` để gửi; cũng có trên trang bài tập, Từ vựng, Cài đặt / Tài liệu thêm; tối đa 10 lần/24 giờ, learning-hub#121, [#125](https://github.com/hcmute-dsc/learning-hub/issues/125)), mục **Hỏi đáp** ở cuối trang [P2] (cũng có trên trang bài tập; đặt câu hỏi, trả lời, viết Markdown với cùng bộ render an toàn như báo lỗi nội dung; câu hỏi chưa ai trả lời lên trước; người hỏi, mentor và admin đánh dấu "đã giải quyết" và câu trả lời "hữu ích"; mentor và admin ẩn bài vi phạm; dưới bài tập, câu trả lời bị che cho đến khi người xem làm xong bài, trừ người đặt câu hỏi đó; tối đa 20 bài/24 giờ; nút "Báo cáo" (lý do ngắn, không bắt buộc) dưới bài của người khác, đã báo thì hiện "Đã báo cáo"; mentor và admin thấy nhãn "⚠ Bị báo cáo (N)" cạnh nút Ẩn, dẫn tới `/admin/qa`; [learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139)), liên kết "Sửa trên GitHub" [P2] (chỉ admin, mentor và content_maintainer thấy, cả trên trang Từ vựng và Cài đặt / Tài liệu thêm; thành viên dùng nút "Báo lỗi nội dung", [learning-hub#122](https://github.com/hcmute-dsc/learning-hub/issues/122)), dấu thời gian cập nhật.
 Trang **Module**: danh sách xen kẽ lesson/exercise theo thứ tự đề xuất, trạng thái từng mục (khóa/chưa/đang/xong).
 
 ## 6. Trải nghiệm bài tập (Exercise)
@@ -169,6 +171,7 @@ Bố cục hai cột (desktop):
 | Đợt học [MVP-Full] | `/admin/cohorts` | chỉ admin: danh sách đợt (tên, track, mã, ngày, số người, số mốc) với nút "Chép link mời", "Sửa", "Xoá" (chỉ khi chưa ai tham gia); form tạo đợt: track, mã, tên, ngày bắt đầu/kết thúc, mốc (chương + tên + hạn), nút "Chia đều các chương theo tuần" (hạn vào Chủ nhật). Mỗi lần tạo/sửa/xoá ghi nhật ký |
 | Báo cáo [P2] | `/admin/reports` | chỉ admin: khoảng ngày (nút nhanh Tuần này / Tuần trước / 30 ngày qua / Tháng này), lọc track và đợt; số tổng M1–M8 (TRIAL-P0 §4.1), bảng theo track + đợt, bảng từng người học (GitHub login, không email); tải CSV tổng hợp hoặc từng người, có tùy chọn ẩn danh; mỗi lần tải ghi Nhật ký. Đã làm ([learning-hub#34](https://github.com/hcmute-dsc/learning-hub/issues/34)) |
 | Báo lỗi [MVP-Full] | `/admin/content-reports` | admin và mọi mentor: báo lỗi nội dung thành viên gửi, lọc theo lộ trình và trạng thái (Mới / Đang xử lý / Đã sửa / Không sửa, kèm số lượng); mỗi báo cáo: loại lỗi, bài (link), mô tả (Markdown, cùng bộ render với bản xem trước: HTML hiện thành chữ, ảnh hiện thành link chứ không tải, link `nofollow`; learning-hub#125), đoạn trích, @login người báo, commit; đổi trạng thái, ghi chú chỉ staff thấy, nút "Tạo issue trên GitHub" (issue không ghi người báo). Đóng báo cáo thì người báo nhận thông báo chuông ([learning-hub#121](https://github.com/hcmute-dsc/learning-hub/issues/121)) |
+| Hỏi đáp [P2] | `/admin/qa` | admin và mọi mentor ([learning-hub#139](https://github.com/hcmute-dsc/learning-hub/issues/139)): **Bị báo cáo** — bài thành viên báo cáo ở mọi lộ trình, gom theo bài (lộ trình › bài, tác giả, đoạn trích, từng người báo cáo + lý do), nút "Ẩn câu hỏi/câu trả lời" và "Bỏ qua báo cáo (giữ bài)"; **Chưa có trả lời** — câu hỏi đang mở chưa có câu trả lời nào (bài ẩn không tính) trong lộ trình mentor phụ trách (admin: mọi lộ trình), chờ lâu nhất ở trên, link tới câu hỏi để trả lời ngay trên trang bài. Mentor chưa phụ trách lộ trình nào thấy lời nhắc thay cho danh sách. Đặt cạnh "Báo lỗi" vì mentor đã xử lý việc thành viên gửi lên ở đây |
 
 ## 10. Trang đóng góp `/contribute` [MVP đơn giản]
 
