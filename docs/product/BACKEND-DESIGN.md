@@ -128,8 +128,9 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 
 ### peer-reviews [P2]
 - **Trách nhiệm:** review chéo bài project (learning-hub#142, DATABASE §3.16k). Thành viên đã có bài được duyệt góp ý theo rubric cho bài cùng bài tập của bạn khác đang chờ mentor. Chỉ góp ý: không đổi bài nộp. Ẩn danh với người nộp; mentor và admin thấy tên.
-- C: `PeerReviewsController`. S: `PeerReviewsService`; luật thuần trong `peer-review-rules.ts` (ai được góp ý/đọc, khớp rubric, ẩn danh, chọn bài để mời, giới hạn 5 góp ý/ngày theo giờ VN).
-- E: `PeerReviewGiven` (`peer_review.given`). D: `submissions` (rubric, người nộp, đã hoàn thành chưa), `users` (tên cho mentor).
+- C: `PeerReviewsController`, `PeerFeedbackController`. S: `PeerReviewsService`, `PeerFeedbackService` ("Hữu ích", báo cáo, ẩn/hiện lại/giữ lại); luật thuần trong `peer-review-rules.ts` (ai được góp ý/đọc, khớp rubric, ẩn danh, chọn bài để mời, giới hạn 5 góp ý/ngày theo giờ VN) và `peer-feedback-rules.ts` (chỉ người nộp đánh dấu/báo cáo, dấu hữu ích đã tính thì không bỏ được, 409 khi trạng thái vừa đổi).
+- Reader cho module khác: `PeerReviewStatsReader.helpfulGiven(userId)` (số góp ý hữu ích, cho hồ sơ và lộ trình thành viên → mentor learning-hub#143).
+- E: `PeerReviewGiven` (`peer_review.given`), `PeerReviewReported` (`peer_review.reported`), `PeerReviewModerated` (`peer_review.moderated`). D: `submissions` (rubric, người nộp, đã hoàn thành chưa, tên bài cho danh sách báo cáo), `users` (tên cho mentor, login → id cho hồ sơ).
 
 ### showcase
 - **Trách nhiệm:** trang trưng bày dự án cuối khóa ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)): thành viên đăng bài capstone đã được duyệt, sửa, gỡ; admin gỡ được mọi dự án. Bảng `showcase_entries` (DATABASE §3.16l).
@@ -251,7 +252,12 @@ Theo tinh thần RFC 9457 (problem+json):
 | `GET /mentor/mentees` | mentor | MVP | |
 | `GET /exercises/{id}/peer-review` | đã đăng nhập | P2 | khung "Góp ý cho bạn khác" (learning-hub#142): `{completed, blocker, rubric, doneToday, dailyLimit, candidate}`; `candidate` là một bài nộp `awaiting_review` của người khác cùng bài, ít góp ý nhất rồi cũ nhất, bỏ bài mình đã góp ý; `null` khi không có; `blocker` khi chưa xong bài, không phải project hoặc hết lượt hôm nay |
 | `POST /submissions/{id}/peer-reviews` | đã đăng nhập, đã có bài được duyệt của bài đó | P2 | `{notes: [{criterion, note ≤ 1000}], summary 1–2000}` (`peerReviewSchema`), `notes` đúng các dòng rubric theo thứ tự (sai → 422) → 201; bài của mình hoặc chưa xong bài → 403; bài không còn chờ review, đã góp ý, đủ 5 góp ý hôm nay → 409; báo chuông `peer_review` cho người nộp |
-| `GET /submissions/{id}/peer-reviews` | người nộp, mentor, admin | P2 | góp ý cũ trước; `reviewer` chỉ có khi người xem là mentor/admin và không phải người nộp; 403 với người khác |
+| `GET /submissions/{id}/peer-reviews` | người nộp, mentor, admin | P2 | góp ý cũ trước; `reviewer` chỉ có khi người xem là mentor/admin và không phải người nộp; người nộp không nhận góp ý đã ẩn; mỗi góp ý có `helpful`, `helpfulLocked`, `report {reason, reportedAt, open}`, `hidden`, `canReact`, `canModerate`; 403 với người khác |
+| `PUT /peer-reviews/{id}/helpful` | người nộp bài | P2 | `{helpful}` (`peerHelpfulSchema`); gửi lại giá trị cũ không đổi gì; người khác → 403, góp ý đã ẩn → 404, đã báo cáo hoặc bỏ dấu đã tính (từ hôm trước) → 409 |
+| `POST /peer-reviews/{id}/report` | người nộp bài | P2 | `{reason? ≤ 300}` (`peerReportSchema`) → 201; người khác → 403, đã ẩn → 404, đã báo cáo hoặc đang đánh dấu hữu ích → 409; audit `peer_review.report` |
+| `PUT /peer-reviews/{id}/moderation` | mentor, admin | P2 | `{action}`: `hide`, `unhide` hoặc `dismiss` (`peerModerationSchema`); ẩn thì đóng báo cáo đang mở; trên bài của chính mình → 403; người khác vừa xử lý → 409; audit `peer_review.<action>` |
+| `GET /peer-reviews/reports` | mentor, admin | P2 | báo cáo đang mở, cũ nhất trước, tối đa 50: `{peerReviewId, submissionId, exerciseTitle, reason, reportedAt}`; bỏ bài của chính người xem; hiện ở đầu `/review` |
+| `GET /members/{login}/peer-review-stats` | thành viên | P2 | `{helpfulGiven}`: số góp ý chéo hữu ích, chỉ tính dấu từ trước hôm nay (giờ VN), bỏ góp ý đã ẩn; 404 như hồ sơ |
 | `POST /admin/mentorship/{id}/assign` | admin | MVP | |
 | `POST /admin/content/sync` | content_maintainer, admin | MVP | `{commitSha?}` → version `draft` + diff; 422 + danh sách lỗi (version `rejected`); không ghi catalog |
 | `POST /admin/content/versions/{id}/publish` | admin | MVP | đọc lại tại commit SHA đã ghim, validate lại, ghi catalog trong 1 giao dịch; 422 nếu không còn hợp lệ |
@@ -345,6 +351,7 @@ HTTP/1.1 202 Accepted
 | `Enrolled`, `LessonCompleted`, `TrackCompleted` | learning | audit, notifications (sau này) |
 | `MentorRequested/Assigned` | mentorship | notifications |
 | `PeerReviewGiven` | peer-reviews | notifications (chuông `peer_review` cho người nộp, không nêu người góp ý) |
+| `PeerReviewReported`, `PeerReviewModerated` | peer-reviews | audit (`peer_review.report`, `.hide`, `.unhide`, `.dismiss`; chỉ id) |
 | `ContentVersionPublished` | content | notifications, audit |
 | `RoleGranted/Revoked` | users | audit |
 
