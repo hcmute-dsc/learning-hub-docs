@@ -13,7 +13,8 @@ Thanh menu trên cùng (learning-hub#97) có ba phần, giống nhau trên mọi
 | Vị trí | Mục | Hiển thị cho |
 | --- | --- | --- |
 | Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: không có link, chỉ nút **Đăng nhập**, vì mọi trang đều cần đăng nhập) |
-| Link chính | **Review** + số bài đang chờ chưa ai nhận (`GET /reviews/queue/count`) | mentor, admin |
+| Link chính thứ 4 | **Trưng bày** (`/showcase`, §12) | member không phải mentor/admin |
+| Link chính thứ 4 | **Review** + số bài đang chờ chưa ai nhận (`GET /reviews/queue/count`) | mentor, admin (với họ **Trưng bày** nằm trong menu tài khoản, ngay dưới **Hồ sơ của tôi**) |
 | Bên phải | 🔔 thông báo trong app | tài khoản `active` |
 | Menu tài khoản (avatar) | tên, @login · **Hồ sơ của tôi** · **Cài đặt** (theme, thông báo, bảng xếp hạng, Discord) · **Quản trị** · **Đăng xuất** | mọi người đã đăng nhập; **Quản trị** chỉ khi có ít nhất một tab quản trị (admin → Tổng quan, mentor → Thành viên, content_maintainer → Nội dung) |
 | Footer | Site CLB, Đóng góp nội dung, GitHub | tất cả |
@@ -49,6 +50,8 @@ flowchart TD
   Settings["me/settings"]
   SpacedReview["spaced-review"]
   Leader["leaderboard"]
+  Showcase["showcase"]
+  Cert["certificates/code"]
   Review["review"]
   ReviewOne["review/submissionId"]
   Mentees["mentor/mentees"]
@@ -70,6 +73,10 @@ flowchart TD
   Dash --> MyMentor
   Dash --> Profile --> Settings
   Dash --> Leader
+  Dash --> Showcase
+  Exercise --> Showcase
+  Profile --> Showcase
+  Cert --> Showcase
   Dash --> SpacedReview
   Dash --> Review --> ReviewOne
   Review --> Mentees
@@ -133,6 +140,8 @@ Bố cục hai cột (desktop):
 - Header: tiêu đề, độ khó, thời lượng, trạng thái (`ExerciseState`), prerequisite chưa đạt (nếu khóa).
 - `project` [P2, learning-hub#142]: dưới lịch sử nộp bài có khung **Góp ý cho bạn khác**, chỉ hiện khi bạn đã có bài được duyệt: một bài của bạn khác đang chờ mentor (link bài, ghi chú), form góp ý theo từng dòng rubric (không bắt buộc) và nhận xét chung, số góp ý hôm nay (tối đa 5). Mỗi lần nộp trong **Lịch sử** có khối **Góp ý chéo** ("Một bạn cùng học", chỉ để tham khảo); trang `/review/[submissionId]` của mentor hiện cùng khối đó kèm tên người góp ý.
 
+- Bài **capstone** (dự án cuối khóa, `capstone: true`) [P2, [learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)]: dưới khung góp ý có khung **Trang trưng bày dự án**. Trước khi mentor duyệt: một dòng giải thích và link tới `/showcase`. Sau khi duyệt: link mã nguồn (bài nộp đã duyệt, chỉ xem, không sửa được), form **Tên dự án** (≤ 80 ký tự), **Giới thiệu ngắn** (≤ 500 ký tự), **Link demo** (`https://`, không bắt buộc), nút **Đăng lên trang trưng bày** / **Lưu thay đổi**, và **Gỡ dự án xuống** khi đã đăng.
+
 ## 7. Trải nghiệm bài nộp (Submission)
 
 `/submissions/[id]`: tiêu đề bài + lần thử (#attempt); **trạng thái dạng dòng thời gian** (Đã nộp → Đang chạy test → Kết quả → Chờ review → Duyệt/Cần sửa); khối **Kết quả test** (pass/fail, số test, thời lượng, tóm tắt, link log GitHub); khối **Review** (nhận xét tổng, các comment theo file/dòng); **Lịch sử các lần nộp** (so sánh trạng thái); nút "Nộp lại", "Chạy lại test", "Nhờ mentor review".
@@ -174,3 +183,14 @@ Giải thích 5 bước đóng góp nội dung, liên kết tới `learning-hub-
 - **Bảng xếp hạng:** "Hiện tôi trên bảng xếp hạng" (mặc định tắt).
 - **Nhắc học lại** (learning-hub#136): công tắc trong phần Thông báo, mặc định bật; 5 ngày không học thì chuông nhắc bài tiếp theo.
 - **Ôn tập 5 phút** (`#spaced-review`): "Hiện Ôn tập 5 phút" (mặc định bật). Tắt thì widget biến mất khỏi bảng điều khiển, lịch ôn vẫn giữ (learning-hub#141).
+
+## 12. Trang trưng bày dự án `/showcase` [P2]
+
+Dự án cuối khóa thành viên tự đăng sau khi mentor duyệt ([learning-hub#140](https://github.com/hcmute-dsc/learning-hub/issues/140)). Chỉ thành viên đã đăng nhập xem được (giống API).
+
+- **Đầu trang:** "🎨 Trưng bày dự án", một dòng giải thích cách đăng (ở trang bài capstone, §6).
+- **Bộ lọc** (nằm trong URL nên chia sẻ được): **Lộ trình** (`?track=`) và **Đợt học** (`?cohort=`: mã đợt, hoặc `-` = "Tự học (không theo đợt)"). Chưa chọn lộ trình thì menu đợt liệt kê mọi đợt kèm tên lộ trình; chọn một đợt thì tự chọn lộ trình của đợt đó; đổi lộ trình thì bỏ đợt không thuộc lộ trình mới. `?member=<login>` chỉ hiện dự án của một người, có dòng "Xem dự án của mọi người" để bỏ lọc.
+- **Thẻ dự án** (lưới 1 / 2 / 3 cột theo màn hình), mới nhất trước: lộ trình, tên dự án, avatar + tên thành viên (link `/u/<login>`), ngày đăng, giới thiệu, link mã nguồn và link demo (mở tab mới). Chủ dự án và admin thấy nút **Gỡ khỏi trang trưng bày** (hỏi lại trước khi gỡ).
+- **Trống:** "Chưa có dự án nào…" (hoặc "…khớp bộ lọc này").
+- **Link tới trang:** thanh menu (§1), khung capstone ở trang bài tập (§6), mục **Dự án trưng bày** ở hồ sơ `/u/<login>` (thẻ dự án + "Xem ở trang trưng bày"), và dòng "Xem dự án cuối khóa trên trang trưng bày" ở trang chứng nhận khi người xem đã đăng nhập, chứng nhận còn hiệu lực và chủ chứng nhận có dự án trong lộ trình đó.
+- **Chưa làm** (phần sau của #140): ảnh chụp dự án, bình chọn "dự án được yêu thích".
