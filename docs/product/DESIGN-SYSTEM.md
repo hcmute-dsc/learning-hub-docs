@@ -10,6 +10,8 @@
 | --- | --- |
 | Token màu | `apps/web/src/app/globals.css` (biến `--success`… và khối `@theme inline`) |
 | Component | `apps/web/src/components/ui/` |
+| Primitive shadcn/ui (Dialog, Menu, Tabs…) | `apps/web/src/components/ui/primitives/` (cấu hình: `apps/web/components.json`) |
+| Nối tên màu shadcn sang token | khối "shadcn/ui bridge" trong `globals.css` |
 | Xem mọi token và component, cả hai theme | trang `/admin/ui` (chỉ admin) |
 | Chặn mẫu bị cấm trong CI | `scripts/check-ui-rules.mjs` + `scripts/ui-rules-baseline.json` |
 | Nhãn tiếng Việt của enum | `apps/web/src/lib/labels.ts` |
@@ -228,6 +230,21 @@ Không dùng glow màu (`shadow-brand-*`) và không dùng bóng để trang tr�
 
 Logic chọn class nằm trong file thuần, có unit test (`button-styles.ts`, `tone.ts`, `form-field.ts`, `icon-meanings.ts`). Component chỉ ghép class với markup. Xem trực tiếp ở `/admin/ui`.
 
+### 6.0. Thư viện nền: shadcn/ui
+
+Quyết định ngày 02/12/2026 ([learning-hub#285](https://github.com/hcmute-dsc/learning-hub/issues/285)), sau khi so sánh antd, PrimeReact và shadcn/ui:
+
+- **[shadcn/ui](https://ui.shadcn.com) là nền chính.** Component dựng trên Radix (đã lo bàn phím, focus, ARIA), code được chép vào `components/ui/primitives/` nên sửa được như code của mình. Màu lấy từ token qua khối "shadcn/ui bridge" trong `globals.css`, nên tự theo thương hiệu và theme tối.
+  - Lý do: hợp với Next 15, Tailwind 4 và Server Components; trang thường không tải thêm JS; giao diện mang nhận diện riêng của CLB.
+- **PrimeReact chỉ dùng cho component chuyên biệt** khi shadcn/ui không có và tự làm thì tốn nhiều công, ví dụ bảng dữ liệu phức tạp ở trang quản trị. Khi đó:
+  - ghi lý do trong PR;
+  - bọc component trong `components/ui/` trước, trang chỉ import bản bọc.
+- **Không dùng antd, MUI** hay bộ thứ hai cho cùng một loại component.
+- **Mỗi loại chỉ có một bộ:** một Button, một Dialog, một Select, một Dropdown… Hai bộ cùng loại làm giao diện mất nhất quán.
+  - Button là `components/ui/Button` (§6.1). Không thêm Button của shadcn: các primitive cần nút đều dùng `buttonClass`.
+  - Ô nhập là `controlClass` (§6.7). `Input`, `Textarea`, `Select` của primitives cũng dùng nó.
+- **CI chặn** import `radix-ui`, `@radix-ui/*`, `primereact`, `antd`, `@mui/*` ngoài `components/ui/` (§10).
+
 ### 6.1. `Button` và `ButtonLink`
 
 | Prop | Giá trị | Mặc định |
@@ -280,17 +297,31 @@ Props: `id`, `label`, `hint?`, `error?`, `required?`, `children` là một hàm 
 
 `FormField` tự gắn `id`, `aria-describedby` (lỗi trước, gợi ý sau), `aria-invalid` và `required`. Lỗi hiện dưới ô với `role="alert"`. `controlClass(invalid)` cho input, select và textarea cùng một kiểu (cao 44px trên điện thoại, viền `danger` khi sai).
 
-### 6.8. Sắp có
+### 6.8. Primitive shadcn/ui (`components/ui/primitives/`)
 
-Theo #236, các component sau làm ở issue riêng:
-- `Card`;
-- `ConfirmDialog` dùng chung (đang ở `components/admin/ConfirmDialog.tsx`);
-- `Tabs` (đang có `tab-strip.ts`);
-- bảng co giãn trên điện thoại (đang có class `.stack-table`);
-- `ProgressBar` (đổi sang `success` khi 100%);
-- trạng thái đang tải.
+Import thẳng từ file tương ứng, ví dụ `import { Dialog, DialogContent } from '@/components/ui/primitives/dialog'`. Cách dùng chi tiết xem [tài liệu shadcn/ui](https://ui.shadcn.com/docs/components) và ví dụ ở `/admin/ui` (`components/admin/PrimitivesShowcase.tsx`).
 
-Khi thêm, ghi props và cách dùng vào mục này.
+| Cần | Dùng | Ghi chú |
+| --- | --- | --- |
+| Hộp thoại có form, nội dung dài | `Dialog` | Nút "Đóng" ở chân: `DialogFooter showCloseButton`. |
+| Hỏi lại trước thao tác phá hủy | `AlertDialog` | `AlertDialogAction variant="danger"` + `AlertDialogCancel` ("Hủy"). Xem §7.3. |
+| Panel trượt bên cạnh (chi tiết một mục, bộ lọc trên điện thoại) | `Sheet` | |
+| Menu thao tác của một dòng hoặc một thẻ | `DropdownMenu` | Mục phá hủy: `DropdownMenuItem variant="destructive"`. |
+| Nội dung nhỏ nổi lên khi bấm (bộ lọc, chọn nhanh) | `Popover` | |
+| Giải thích nút chỉ có icon | `Tooltip` | Nút vẫn cần `aria-label`; tooltip không thay nhãn. `TooltipProvider` đã có ở root layout. |
+| Báo kết quả ngắn sau thao tác | `toast.success(...)` từ `sonner` | `<Toaster />` đã có ở root layout. Xem §7.2. |
+| Chuyển giữa các phần cùng trang (Windows/macOS/Linux) | `Tabs` | `tab-strip.ts` cũ đổi dần sang đây. |
+| Câu hỏi thường gặp, phần ẩn/hiện | `Accordion` | |
+| Ô nhập | `Input`, `Textarea`, `Select`, `Checkbox`, `RadioGroup`, `Switch`, `Label` | Đặt trong `FormField` để có nhãn, gợi ý, lỗi. |
+| Bảng | `Table` | Trên điện thoại vẫn dùng `.stack-table` cho bảng nhiều cột. |
+| Phân trang, đường dẫn | `Pagination`, `Breadcrumb` | |
+| Khung nội dung, tiến độ | `Card`, `Progress` | |
+| Đang tải | `Skeleton` | Cùng kích thước với nội dung thật. Xem §7.5. |
+| Đường kẻ phân cách | `Separator` | |
+
+Chữ mặc định đã là tiếng Việt ("Đóng", "Trang trước", "Phân trang"…). Khi thêm primitive mới thì dịch luôn các nhãn ẩn (`sr-only`, `aria-label`).
+
+Còn làm ở issue riêng: chuyển các hộp thoại tự viết (`components/admin/ConfirmDialog.tsx`, `RoadmapPanel`, `QaForms`…) sang `Dialog`, `AlertDialog` hoặc `Sheet`.
 
 ---
 
@@ -311,13 +342,13 @@ Khi thêm, ghi props và cách dùng vào mục này.
 
 ### 7.2. Thông báo thành công
 
-- Sau khi gửi thành công, luôn nói ra: `Alert tone="success"` hoặc dòng "✓ Đã lưu" trong vùng `aria-live="polite"`. Không chỉ xóa trắng form.
+- Sau khi gửi thành công, luôn nói ra: `Alert tone="success"`, dòng "✓ Đã lưu" trong vùng `aria-live="polite"`, hoặc toast (`toast.success("Đã lưu hồ sơ")`) khi trang không đổi chỗ. Không chỉ xóa trắng form. Lỗi cần sửa ở ô nào thì hiện tại ô đó, không dùng toast.
 - Câu cụ thể: "Đã gửi câu hỏi", "Đã gửi góp ý (2/3 bài hôm nay)".
 - Công tắc tự lưu: ghi rõ "Các tùy chọn dưới đây được lưu ngay khi bạn bấm", và báo "Đã lưu" cạnh công tắc sau khi API trả về thành công.
 
 ### 7.3. Xác nhận trước thao tác phá hủy
 
-- Xóa, gỡ, hủy kết nối, bỏ nhận review, kết thúc vai trò: **luôn** hỏi lại bằng `ConfirmDialog`. **Không dùng `window.confirm`**: hộp thoại gốc ghi "OK/Cancel" theo ngôn ngữ trình duyệt (CI chặn, §10).
+- Xóa, gỡ, hủy kết nối, bỏ nhận review, kết thúc vai trò: **luôn** hỏi lại bằng `AlertDialog` (§6.8). **Không dùng `window.confirm`**: hộp thoại gốc ghi "OK/Cancel" theo ngôn ngữ trình duyệt (CI chặn, §10).
 - Tiêu đề là câu hỏi cụ thể: "Gỡ dự án "Todo API" khỏi trang trưng bày?". Nội dung nói hậu quả và có hoàn tác được không.
 - Nút xác nhận là **động từ** ("Gỡ dự án", "Bỏ nhận", "Xóa đợt"), variant `danger`. Nút còn lại là "Hủy", variant `secondary`.
 - Thao tác hoàn tác được (ẩn, lưu trữ) có thể bỏ hộp thoại nếu có nút "Hoàn tác" ngay sau đó.
@@ -330,7 +361,7 @@ Dùng `EmptyState`. Gồm icon nét, một câu nói lý do, và một hành đ�
 
 - Trang server render: thanh `NavProgress` ở đầu trang là đủ.
 - Không thêm `loading.tsx` cho route có luồng "nút → API → `router.refresh`", vì nó làm mất nội dung đang xem.
-- Khối tải chậm trong trang: skeleton cùng kích thước với nội dung thật (khung `rounded-2xl` màu `neutral-soft`), hoặc `Icon name="loading"` kèm chữ "Đang tải…".
+- Khối tải chậm trong trang: `Skeleton` cùng kích thước với nội dung thật, hoặc `Icon name="loading"` kèm chữ "Đang tải…".
 - Nút đang chạy: đổi chữ và đặt `aria-busy`, không chỉ hiện spinner.
 
 ### 7.6. Lỗi
@@ -460,7 +491,8 @@ Chép phần liên quan vào PR và đánh dấu. Mẫu PR có mục "Theo DESIG
 - **CI (`scripts/check-ui-rules.mjs`)** chạy cạnh `check-boundaries` và trong `pnpm lint`. Script fail khi code mới có:
   - class Tailwind `orange-*` trong `apps/web/src`;
   - `window.confirm` trong `apps/web/src`;
-  - emoji trong `apps/web/src/components`, trừ `components/achievements`.
+  - emoji trong `apps/web/src/components`, trừ `components/achievements`;
+  - import thư viện UI (`radix-ui`, `@radix-ui/*`, `primereact`, `antd`, `@mui/*`) ngoài `apps/web/src/components/ui/` (§6.0).
 
   Comment không bị tính.
 - **Baseline chỉ giảm.** Code cũ đang vi phạm nằm trong `scripts/ui-rules-baseline.json` (số lần theo từng file). Thêm vi phạm thì CI fail. Sửa bớt thì CI cũng fail, kèm lời nhắc chạy:
@@ -475,6 +507,11 @@ Chép phần liên quan vào PR và đánh dấu. Mẫu PR có mục "Theo DESIG
   - `named-groups.test.ts`: chỉ dùng group có tên (`group/row`);
   - `mobile-first.test.ts`: mobile first;
   - test của từng helper trong `components/ui`.
+- **Thêm primitive shadcn/ui:** trong `apps/web`, chạy `npx shadcn@latest add <tên>` (file vào `components/ui/primitives/`). Sau đó:
+  1. Bỏ Button của shadcn nếu lệnh thêm vào; đổi sang `buttonClass`.
+  2. Dịch nhãn ẩn sang tiếng Việt.
+  3. Kiểm màu chỉ dùng tên trong khối "shadcn/ui bridge"; thiếu thì thêm một dòng nối sang token, không đặt màu riêng.
+  4. Thêm ví dụ vào `PrimitivesShowcase.tsx` và một dòng vào bảng §6.8.
 - **Thêm component mới vào `components/ui`:**
   1. Logic chọn class đặt trong file `.ts` thuần, kèm test.
   2. Component nhỏ, chỉ dùng token (không `dark:`, không `orange-*`).
