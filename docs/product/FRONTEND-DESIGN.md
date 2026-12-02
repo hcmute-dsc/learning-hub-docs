@@ -1,6 +1,8 @@
 # FRONTEND-DESIGN — Next.js
 
 > Cảm giác mong muốn: **hiện đại, hướng lập trình viên, thân thiện, hợp cộng đồng sinh viên**. Không giống LMS doanh nghiệp (bảng biểu dày, màu xám xanh), không gamification ồn ào. Gợi ý thị giác: nền sáng/tối theo hệ thống, font mono cho mã & nhãn, khối code nổi bật, nhiều khoảng trắng, màu nhấn theo nhận diện HCMUTE DSC. Có sẵn kinh nghiệm: `mentoring-program` đã có dark/light + vi/en + bố cục gọn, tái sử dụng token màu/logo.
+>
+> **Chuẩn giao diện** (token màu, icon, component `components/ui`, mẫu form/empty state/xác nhận, câu chữ, checklist WCAG 2.2 AA) nằm ở [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). Khi code giao diện, theo tài liệu đó; nếu hai tài liệu nói khác nhau về giao diện, theo DESIGN-SYSTEM.
 
 ## 1. Công nghệ
 
@@ -105,11 +107,12 @@ Bảo vệ route: `middleware.ts` kiểm tra cookie session + vai trò (chỉ đ
 | Submission | thanh tiến trình "đang chạy test…" + ước tính | — | "Không đọc được kết quả → Chạy lại / báo lỗi" |
 | Lesson | skeleton đoạn văn | — | thử lại |
 
-Mỗi empty state có câu hướng dẫn hành động kế tiếp; không để trang trống.
+Mỗi empty state có câu hướng dẫn hành động kế tiếp; không để trang trống. Dùng component `EmptyState`, không emoji (DESIGN-SYSTEM §6.5, §7.4).
 
 ## 9. Khả năng truy cập (a11y)
 
-- Mục tiêu WCAG 2.1 AA: tương phản ≥ 4.5:1 (kiểm tra cả light/dark), focus ring rõ, điều hướng bàn phím đầy đủ, `skip to content`, landmark (`header/nav/main`), nhãn cho mọi control, không truyền đạt thông tin chỉ bằng màu (trạng thái có icon + chữ).
+- Checklist cho mỗi PR giao diện: DESIGN-SYSTEM §9 (WCAG 2.2 AA).
+- Mục tiêu WCAG 2.2 AA: tương phản ≥ 4.5:1 (kiểm tra cả light/dark), focus ring rõ, điều hướng bàn phím đầy đủ, `skip to content`, landmark (`header/nav/main`), nhãn cho mọi control, không truyền đạt thông tin chỉ bằng màu (trạng thái có icon + chữ).
 - Khối code: có thể focus, cuộn được, nút "Copy" có nhãn; Markdown heading đúng thứ tự.
 - Tôn trọng `prefers-reduced-motion`, `prefers-color-scheme`.
 - Kiểm thử: `eslint-plugin-jsx-a11y`, `axe` trong Playwright cho các trang chính.
