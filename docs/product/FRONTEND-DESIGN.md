@@ -48,7 +48,7 @@ Khớp INFORMATION-ARCHITECTURE. Đường dẫn dùng `slug` (đọc được) 
 | `/login`, `/pending` | Đăng nhập, chờ duyệt | static |
 | `/dashboard` | Tiếp tục học, tiến độ, việc cần làm | dynamic |
 | `/tracks`, `/tracks/[slug]` | Catalog, chi tiết track | server component + revalidate ngắn |
-| `/roadmap` | "Bản đồ học" (learning-hub#187, công khai): mọi chủ đề theo nhánh, quan hệ giữa chúng, trạng thái của thành viên, "Bạn đang ở" | server; `RoadmapCanvas` (client, nhỏ) chỉ đo vị trí thẻ và vẽ SVG đường nối từ `lg`. Điện thoại: mỗi nhánh một khối xếp dọc, quan hệ ghi bằng chữ trên thẻ (từ `lg` là `sr-only`); SVG `aria-hidden`; trạng thái có chữ + icon, không chỉ màu. Không dùng thư viện đồ thị (dagre/elkjs): hàng do API tính |
+| `/roadmap` | "Bản đồ học" (learning-hub#187, công khai): mọi chủ đề theo nhánh, quan hệ giữa chúng, trạng thái của thành viên, "Bạn đang ở" | server; từ `lg` là **sơ đồ** (learning-hub#298): page gọi ELK (`elkjs`, `graph-layout.ts`, kiểu `layered`, từ trên xuống, đường gấp khúc vuông góc) để tính vị trí thẻ và đường nối **ở server**; `RoadmapGraph` (client, `@xyflow/react`) chỉ vẽ theo vị trí đó. Không có khung nhánh: tên nhánh ghi trên từng thẻ, để mọi đường nối đều đi xuống. Kéo để di chuyển, Ctrl + lăn chuột để zoom (lăn chuột thường vẫn cuộn trang); có nút zoom, bản đồ nhỏ chỉ hiện khi đã phóng to. Rê chuột hoặc focus một thẻ thì làm mờ thẻ và đường không liên quan. Bấm thẻ mở `RoadmapPanel` (bảng bên phải; Esc đóng). Tính layout lỗi thì trang rơi về trục dọc, không vỡ. Điện thoại (dưới `lg`): trục dọc, mỗi nhánh một khối, quan hệ ghi bằng chữ trên thẻ, panel thành bottom sheet. Trạng thái có chữ + icon, không chỉ màu. Thành viên có tiến độ thì kiểm cả khi đăng nhập (learning-hub#276) |
 | `/tracks/[slug]/setup`, `/tracks/[slug]/resources` | Trang "Cài đặt", "Tài liệu thêm" của track (tuỳ chọn, learning-hub#44) | server |
 | `/tracks/[slug]/glossary` | Trang "Từ vựng" của track: A–Z, ô tìm, anchor từng từ (tuỳ chọn, learning-hub#106) | server + ô tìm client |
 | `/tracks/[slug]/[module]` | Module | server |
@@ -68,6 +68,7 @@ Bảo vệ route: `middleware.ts` kiểm tra cookie session + vai trò (chỉ đ
 ## 4. Kiến trúc component
 
 - **Server Components** mặc định cho trang đọc; **Client Components** chỉ ở nơi có tương tác (form nộp bài, review, copy code).
+- **Ranh giới client** (learning-hub#276): mọi export của file `'use client'` là "client reference", server component không gọi được như hàm thường (Next 15 báo lỗi lúc chạy, trang sập). Vì vậy từ server chỉ import **component** (tên PascalCase) của file `'use client'`; hàm tiện ích, hằng số dùng chung để ở module thường (ví dụ `components/roadmap/roadmap.ts`). Test `apps/web/src/components/client-boundary.test.ts` canh luật này cho mọi file.
 - Component theo 3 tầng: `ui` (không biết nghiệp vụ) → `learn/submit/review` (biết miền, nhận props đã định dạng) → trang (lấy dữ liệu, ghép).
 - Mô hình hiển thị trạng thái bài tập thống nhất `ExerciseState`: `locked | not_started | attempted | testing | needs_changes | in_review | completed` (suy ra từ API, một nơi duy nhất: `features/progress/state.ts`).
 
@@ -131,7 +132,7 @@ Giao diện tiếng Việt trước; chuỗi tách ra `messages/vi.json` (next-i
 
 ## 12. Hiệu năng
 
-Lesson/track render server + cache; tách code theo route; ảnh dùng `next/image` (nguồn từ content, kích thước giới hạn); không gọi GitHub từ trình duyệt; font tự host. Mục tiêu LCP < 2,5 s trên 4G.
+Lesson/track render server + cache; tách code theo route; ảnh dùng `next/image` (nguồn từ content, kích thước giới hạn); không gọi GitHub từ trình duyệt; font tự host. Thư viện nặng chỉ dùng ở server thì không để lọt vào bundle trình duyệt: ví dụ ELK của `/roadmap` chỉ chạy trong page, phần client chỉ import kiểu và hằng số từ `graph-shape.ts` (test trong `graph-layout.test.ts` canh). Mục tiêu LCP < 2,5 s trên 4G.
 
 ## 13. Gamification nhẹ (tắt được) & thông báo push
 
