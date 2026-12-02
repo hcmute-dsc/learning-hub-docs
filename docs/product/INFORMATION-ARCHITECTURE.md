@@ -12,11 +12,11 @@ Thanh menu trên cùng (learning-hub#97) có ba phần, giống nhau trên mọi
 
 | Vị trí | Mục | Hiển thị cho |
 | --- | --- | --- |
-| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: chỉ **Lộ trình**, trang công khai duy nhất, cạnh nút **Đăng nhập**; learning-hub#165) |
+| Link chính | **Bảng điều khiển** · **Lộ trình** · **Xếp hạng** | member trở lên (khách: **Lộ trình** và **Bản đồ học**, hai mục công khai, cạnh nút **Đăng nhập**; learning-hub#165, #187) |
 | Link chính thứ 4 | **Trưng bày** (`/showcase`, §12) | member không phải mentor/admin |
 | Link chính thứ 4 | **Review** + số bài đang chờ chưa ai nhận (`GET /reviews/queue/count`) | mentor, admin (với họ **Trưng bày** nằm trong menu tài khoản, ngay dưới **Hồ sơ của tôi**) |
 | Bên phải | 🔔 thông báo trong app | tài khoản `active` |
-| Menu tài khoản (avatar) | tên, @login · **Hồ sơ của tôi** · **Cài đặt** (theme, thông báo, bảng xếp hạng, Discord) · **Quản trị** · **Đăng xuất** | mọi người đã đăng nhập; **Quản trị** chỉ khi có ít nhất một tab quản trị (admin → Tổng quan, mentor → Thành viên, content_maintainer → Nội dung) |
+| Menu tài khoản (avatar) | tên, @login · **Bản đồ học** (`/roadmap`, learning-hub#187: thành viên đã đủ 4 link chính) · **Hồ sơ của tôi** · **Cài đặt** (theme, thông báo, bảng xếp hạng, Discord) · **Quản trị** · **Đăng xuất** | mọi người đã đăng nhập; **Quản trị** chỉ khi có ít nhất một tab quản trị (admin → Tổng quan, mentor → Thành viên, content_maintainer → Nội dung) |
 | Footer | Site CLB, Đóng góp nội dung, GitHub | tất cả |
 
 Quy tắc:
