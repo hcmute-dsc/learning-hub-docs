@@ -50,7 +50,7 @@ learning-hub-track-<slug>/
         setup.md                        # trang "Cài đặt"
         resources.md                    # trang "Tài liệu thêm"
       glossary.yaml                     # (tuỳ chọn) từ vựng của track, §3.1c
-      docker-compose.yml, setup/        # (tuỳ chọn) file người học tải ở tab Cài đặt (`downloads`), §3.1d
+      docker-compose.yml, setup/        # (tuỳ chọn) file người học tải ở tab Chuẩn bị máy (`downloads`), §3.1d
       modules/
         01-foundations/
           module.yaml
@@ -105,7 +105,7 @@ source:                              # nếu import
 position: 10                         # thứ tự trong catalog
 status: active                       # active | archived
 modules: [01-foundations, 02-aggregation]   # *  thứ tự module (tên thư mục)
-downloads:                           # tuỳ chọn: file thành viên tải ở tab "Cài đặt" (§3.1d)
+downloads:                           # tuỳ chọn: file thành viên tải ở tab "Chuẩn bị máy" (§3.1d)
   - slug: setup                      # tên file zip: <track>-<slug>.zip
     title: "Bộ file cài đặt: Docker Compose và dữ liệu DSC Shop"
     paths: [docker-compose.yml, setup/]   # file hoặc thư mục, tính từ tracks/<slug>/
@@ -117,14 +117,26 @@ Hai file **tuỳ chọn** trong thư mục track, giống trang "Installation" v
 
 | File | Trang trên site | Viết gì |
 | --- | --- | --- |
-| `docs/setup.md` | **Cài đặt** (`/tracks/<slug>/setup`) | công cụ cần cài (Docker Desktop, WSL2, PostgreSQL…), từng bước cho Windows/macOS/Linux, và cách **tự kiểm tra** trên máy (lệnh chạy thử, kết quả mong đợi) |
+| `docs/setup.md` | **Chuẩn bị máy** (`/tracks/<slug>/setup`; tên cũ "Cài đặt", đổi ở learning-hub#258) | công cụ cần cài (Docker Desktop, WSL2, PostgreSQL…), từng bước cho Windows/macOS/Linux, và cách **tự kiểm tra** trên máy (lệnh chạy thử, kết quả mong đợi) |
 | `docs/resources.md` | **Tài liệu thêm** (`/tracks/<slug>/resources`) | sách, trang tham khảo, video để học sâu hơn |
 
-- Markdown thuần, **không front matter** và không cần tiêu đề `#`: site tự đặt tiêu đề "Cài đặt" / "Tài liệu thêm". Theo cùng luật Markdown như bài học (§4); ảnh tương đối tính từ thư mục `docs/` (ví dụ `../assets/docker-desktop.png`).
-- Không có file thì không có trang và không có tab. Trang track chỉ hiện tab "Tổng quan · Cài đặt · Tài liệu thêm" khi track có ít nhất một trang.
-- Track có `docs/setup.md`: dashboard nhắc thành viên mở trang **Cài đặt** ngay sau khi enroll, đến khi họ xong mục đầu tiên của track.
+- Markdown thuần, **không front matter** và không cần tiêu đề `#`: site tự đặt tiêu đề "Chuẩn bị máy" / "Tài liệu thêm". Theo cùng luật Markdown như bài học (§4); ảnh tương đối tính từ thư mục `docs/` (ví dụ `../assets/docker-desktop.png`).
+- Không có file thì không có trang và không có tab. Trang track chỉ hiện tab "Tổng quan · Chuẩn bị máy · Tài liệu thêm" khi track có ít nhất một trang.
+- Track có `docs/setup.md`: dashboard nhắc thành viên mở trang **Chuẩn bị máy** ngay sau khi enroll, đến khi họ xong mục đầu tiên của track.
 - Sync/publish lưu hai trang theo phiên bản nội dung như mọi trường của track (DATABASE `tracks.setup_md`, `tracks.resources_md`). Sửa trang làm track hiện "Sửa" trong bản nháp.
 - Ví dụ: `learning-hub/content-example/tracks/sql-sample/docs/` và `tracks/example-track/docs/` trong `learning-hub-track-template`.
+
+**Tham chiếu nội bộ phải là link** (learning-hub-content#55). Câu nào nhắc tới trang, mục, bài, chương hay bài tập khác của track thì gắn **link tương đối** tới file đó, kèm `#anchor` khi nói tới một mục. Web đổi link thành trang trên Hub (learning-hub#194, #209), và validator kiểm tra file và anchor có thật (§4).
+
+| Nhắc tới | Viết (ví dụ từ `modules/01-x/lessons/02-y.md`) |
+| --- | --- |
+| Tab Chuẩn bị máy, mục 2 | `[mục 2 của Chuẩn bị máy](../../../docs/setup.md#2-cài-git)` |
+| Tab Tài liệu thêm / Từ vựng | `[Tài liệu thêm](../../../docs/resources.md)`, `[Từ vựng](../../../glossary.yaml)` |
+| Bài khác | `[bài Commit đầu tiên](../../02-commits/lessons/01-first-commit.md)` |
+| Bài tập | `[bài tập Repo đầu tiên](../../02-commits/exercises/first-repo/statement.md)` |
+| Mục trong cùng trang | `[ở trên](#3-đặt-tên-và-email)` |
+
+Anchor là id của heading theo kiểu GitHub, giữ chữ tiếng Việt: chữ thường, bỏ dấu câu, khoảng trắng thành `-` ("## 2. Cài Git" → `2-cài-git`; heading trùng tên thêm `-1`, `-2`). Không viết "tab **Cài đặt**": tab đó giờ tên là **Chuẩn bị máy**.
 
 ### 3.1c Từ vựng — `glossary.yaml` (learning-hub#106)
 
@@ -186,8 +198,8 @@ downloads:
 - **Bỏ qua** `.gitkeep` và `.gitignore`. **Không cho** `mentor-notes.md` (chỉ mentor xem, §3.10).
 - **Giới hạn:** mỗi file ≤ **1 MB**; mỗi gói ≤ **10 MB** tổng và ≤ **200 file**.
 - **Giữ nguyên từng byte** (CSV UTF-16 vẫn là UTF-16). File văn bản UTF-8 (không có byte NUL) xem và chép được trên web; file khác chỉ tải về.
-- **Trên site:** tab **Cài đặt** có một thẻ cho mỗi gói: tiêu đề, tổng dung lượng, nút **Tải .zip** và danh sách file. Bấm một file để mở trang xem, có nút Chép và Tải file. Track có `downloads` mà không có `docs/setup.md` vẫn có tab Cài đặt. Zip có thư mục gốc `<track-slug>/` chứa các file theo đúng đường dẫn trong track: giải nén, mở terminal trong thư mục đó rồi `docker compose up -d`.
-- **Link trong bài:** link tương đối (trong bài học hoặc trang track) trỏ vào **một file** của gói sẽ mở trang xem file trên hub; trỏ vào **một thư mục** của gói sẽ mở thẻ của gói ở tab Cài đặt. Link khác vẫn ra GitHub như cũ. Ví dụ, từ `modules/00-start/lessons/01-intro.md`: `[docker-compose.yml](../../../docker-compose.yml)`. Ảnh vẫn lấy từ GitHub (chưa đổi).
+- **Trên site:** tab **Chuẩn bị máy** có một thẻ cho mỗi gói: tiêu đề, tổng dung lượng, nút **Tải .zip** và danh sách file. Bấm một file để mở trang xem, có nút Chép và Tải file. Track có `downloads` mà không có `docs/setup.md` vẫn có tab Cài đặt. Zip có thư mục gốc `<track-slug>/` chứa các file theo đúng đường dẫn trong track: giải nén, mở terminal trong thư mục đó rồi `docker compose up -d`.
+- **Link trong bài:** link tương đối (trong bài học hoặc trang track) trỏ vào **một file** của gói sẽ mở trang xem file trên hub; trỏ vào **một thư mục** của gói sẽ mở thẻ của gói ở tab Chuẩn bị máy. Link khác vẫn ra GitHub như cũ. Ví dụ, từ `modules/00-start/lessons/01-intro.md`: `[docker-compose.yml](../../../docker-compose.yml)`. Ảnh vẫn lấy từ GitHub (chưa đổi).
 - **Chỉ thành viên đã đăng nhập** tải được (SECURITY §2). Khách thấy thẻ "Đăng nhập để tải".
 - Sync/publish lưu danh sách file và bytes theo phiên bản nội dung, như mọi trường của track (DATABASE `tracks.downloads`, `track_download_blobs`). Hash của track tính `path` và sha256 của từng file, nên sửa một file trong gói làm track hiện "Sửa" trong bản nháp. Track không có `downloads` giữ nguyên hash cũ.
 - Ví dụ: `learning-hub/content-example/tracks/sql-sample/` (gói `setup`, có một CSV UTF-16).
@@ -453,7 +465,8 @@ Validator không dừng ở lỗi đầu tiên: trả về **toàn bộ** lỗi 
 | Ghi chú mentor | `mentor-notes.md` rỗng, có front matter, hoặc vi phạm luật Markdown (§3.10) | Đã làm |
 | Tải file | `downloads` sai schema hoặc `slug` trùng; path có `..`, `.`, `\`, là đường dẫn tuyệt đối, không tồn tại (kể cả symlink) hoặc chứa `mentor-notes.md`; gói rỗng; file > 1 MB; gói > 10 MB hoặc > 200 file (§3.1d) | Đã làm |
 | Khóa tự nhiên (lúc sync/publish, cần DB) | item mới dùng lại khóa tự nhiên (cha + slug, hoặc track slug) của bản ghi đang có với `id` khác ⇒ thường do `uid` bị sửa | Đã làm (API) |
-| Link | link nội bộ gãy; link ngoài (cảnh báo, không fail) | Dự kiến — bước CI của content repo |
+| Link nội bộ | link hoặc ảnh tương đối trong `.md` của track (ngoài code) trỏ tới file/thư mục không có trong `tracks/<slug>/`; `#anchor` không khớp heading nào của trang đích (id tính như web, §3.1b). Báo kèm số dòng. Link ra ngoài `tracks/<slug>/` không kiểm | Đã làm (learning-hub#307) |
+| Link ngoài | link `https://` chết (cảnh báo, không fail) | Dự kiến |
 | Secret | secret lọt vào nội dung (gitleaks) | Dự kiến — bước CI của content repo |
 | Ảnh | ảnh > 500 KB | Dự kiến |
 | Giấy phép | thiếu `license`/`authors` khi có `source` (nội dung import phải giữ giấy phép gốc, §10) | Dự kiến |

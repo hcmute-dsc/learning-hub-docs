@@ -172,7 +172,8 @@ Issue đề xuất chỉ chuyển Done khi track đã lên site.
 - [ ] Repo `learning-hub-track-<slug>` public, mentor có quyền Maintain, CI `validate` xanh trên `main`.
 - [ ] `tracks.yaml` trong learning-hub-content ghim đúng commit, CI xanh.
 - [ ] Track có ô trên bản đồ học (`roadmap.yaml`), nằm đúng nhánh.
-- [ ] Track đã publish, trang `/tracks/<slug>` mở được, dòng Nguồn đúng repo. Track có `docs/setup.md` thì tab **Cài đặt** mở được.
+- [ ] Track đã publish, trang `/tracks/<slug>` mở được, dòng Nguồn đúng repo. Track có `docs/setup.md` thì tab **Chuẩn bị máy** mở được.
+- [ ] Câu nào nhắc tới trang, mục, bài hay bài tập khác đều có link tương đối (CONTENT-SPECIFICATION §3.1b), validator xanh.
 - [ ] Issue đề xuất Done trên Project #1.
 
 Skill cho agent: `new-track` trong [learning-hub](https://github.com/hcmute-dsc/learning-hub/tree/main/.claude/skills/new-track) (phía Ban chủ nhiệm) và trong repo template (phía mentor).
