@@ -136,6 +136,8 @@ Danh mục vai trò (seed cố định): `member`, `mentor`, `content_maintainer
 | summary | jsonb | `draft`: diff theo loại (track/module/lesson/exercise: added/changed/removed/unchanged); `rejected`: danh sách lỗi `{path, message}` |
 | summary.solutionsFrom | (trong `summary`) | `{repo, commitSha}` của repo checker riêng tư mà lời giải tham khảo được đọc lúc sync/publish, `null` khi tắt (`SOLUTIONS_SOURCE=none`) — learning-hub#46 |
 | track_sources | jsonb | null; chỉ khi đọc qua registry (ADR-10): `{"<slug track>": {"repo": "owner/learning-hub-track-<slug>", "commitSha": "…"}}`, để footer, ảnh và link sửa bài trỏ tới repo của track (migration `20261118000100_track_sources`) |
+| roadmap | jsonb | null; bản đồ học đã resolve từ `roadmap.yaml` và các track ở commit đó (CONTENT-SPECIFICATION §3.11): `{ lanes: [{id, title, summary}], nodes: [{id, lane, title, summary, track, module, planned, row}], edges: [{from, to, kind}] }`. Ghi khi sync và khi publish; `GET /roadmap` đọc bản của version `published`. `null` với version sync trước learning-hub#187: publish lại bản đang live sẽ điền (migration `20261202100000_content_version_roadmap`) |
+| summary.roadmapChanged | (trong `summary`) | bản đồ khác bản đang live (lúc sync) hoặc bản bị thay (lúc publish); so sánh không phụ thuộc thứ tự key của JSONB; `null` khi nội dung không hợp lệ — learning-hub#187 |
 | synced_by, published_by | uuid | FK → users, null |
 | published_at | timestamptz | null |
 | UQ | (source_repo, commit_sha) | một commit = một version |

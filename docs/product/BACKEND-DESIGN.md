@@ -81,7 +81,7 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 
 ### catalog
 - **Trách nhiệm:** đọc nội dung đã publish (track/module/lesson/exercise) và quan hệ prerequisite.
-- C: `TracksController`, `LessonsController`, `ExercisesController` (chỉ GET).
+- C: `TracksController`, `RoadmapController` (`GET /roadmap`, learning-hub#187), `LessonsController`, `ExercisesController` (chỉ GET).
 - S: `CatalogQueryService`. R: `CatalogRepository` (đọc; ghi do `content` thực hiện qua `CatalogWriter` port nội bộ của catalog).
 - E: không. D: `common`.
 
@@ -96,7 +96,7 @@ Ký hiệu: C = controllers, S = application services, R = repositories, E = dom
 
 ### learning
 - **Trách nhiệm:** enroll, lesson progress, tiến độ track, mục "Tiếp tục học", hoàn thành track, dashboard. Trạng thái khóa/mở của exercise **không** tính ở đây: lấy từ `ExerciseStateService` của `submissions`.
-- C: `EnrollmentsController`, `MyEnrollmentsController` (`GET /me/enrollments`), `LessonsController` (`GET /lessons/{id}`, `PUT /lessons/{id}/progress`).
+- C: `EnrollmentsController`, `MyEnrollmentsController` (`GET /me/enrollments`), `MyRoadmapController` (`GET /me/roadmap`, luật thuần `roadmap-progress.ts`), `LessonsController` (`GET /lessons/{id}`, `PUT /lessons/{id}/progress`).
 - S: `EnrollmentService`, `ProgressService`, `LessonService`; luật thuần trong `progress.ts`. R: `EnrollmentRepository`, `LessonProgressRepository`.
 - E: `Enrolled`, `LessonCompleted`, `TrackCompleted`. D: `catalog`, `submissions` (chiều phụ thuộc: learning → submissions → catalog). Lắng nghe `SubmissionPassed` (sau này cả `SubmissionApproved`) để ghi hoàn thành track; khi đọc tiến độ cũng kiểm tra lại (lưới an toàn).
 
@@ -244,6 +244,8 @@ Theo tinh thần RFC 9457 (problem+json):
 | `POST /tracks/{slug}/cohort` | đã đăng nhập | MVP-Full | `{ code }` → 204: vào đợt, ghi danh trước nếu cần (cùng kiểm tra như ghi danh kèm `cohort`) |
 | `GET /me/cohorts` | đã đăng nhập | MVP-Full | chip đợt trên Bảng điều khiển và trang track: `[{ trackSlug, code, title, week, next }]` |
 | `GET /me/enrollments` | member | MVP | kèm % tiến độ; `hasSetup` khi track có trang "Cài đặt" |
+| `GET /roadmap` | public | MVP-Full | Bản đồ học ([learning-hub#187](https://github.com/hcmute-dsc/learning-hub/issues/187), CONTENT-SPECIFICATION §3.11): bản đồ của version `published`, điền title/summary/level/giờ học và `href` từ catalog hiện tại. `{ lanes, nodes: [{ id, lane, row, kind: track \| module \| planned, title, summary, trackSlug, trackTitle, moduleSlug, modulePosition, href, level, estHours }], edges: [{ from, to, kind }], rows }`. Track/chương đã lưu trữ → `planned`, `href: null`; nhánh không còn ô bị bỏ. Chưa có bản đồ → rỗng. Không có dữ liệu thành viên. Type `RoadmapView` |
+| `GET /me/roadmap` | member | MVP-Full | Vị trí của người gọi trên bản đồ: `{ nodes: { [id]: { status: done \| in_progress \| not_started, percent, items: {done, total} } }, current: { nodeId, next } \| null }`. Ô track theo cùng luật dashboard (enrollment `completed` hoặc xong mọi bài → done; đã ghi danh → in_progress); ô chương đếm bài của chương đó (xong hết → done, xong ≥ 1 → in_progress); ô planned và track chưa ghi danh không có trong `nodes`. `current` = ô track của enrollment active mới nhất, `next` = bài "Tiếp tục". Chỉ đọc, không ghi hoàn thành. Type `MyRoadmapProgress` |
 | `GET /lessons/{id}` | member | MVP | body Markdown; `summary`: tóm tắt một đoạn có link/`code` inline, null khi không có (learning-hub#171); `terms`: mục từ điển của các từ bài này giới thiệu, theo thứ tự `terms:` (hộp "Từ mới trong bài", chú thích lần đầu) |
 | `PUT /lessons/{id}/progress` | member | MVP | `{status}` |
 | `GET /exercises/{id}` | member | MVP | 403/409 nếu khóa. Có `previous`/`next`: mục kế bên theo thứ tự đọc của track, như `GET /lessons/{id}` ([learning-hub#182](https://github.com/hcmute-dsc/learning-hub/issues/182)) |

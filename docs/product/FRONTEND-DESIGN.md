@@ -46,6 +46,7 @@ Khớp INFORMATION-ARCHITECTURE. Đường dẫn dùng `slug` (đọc được) 
 | `/login`, `/pending` | Đăng nhập, chờ duyệt | static |
 | `/dashboard` | Tiếp tục học, tiến độ, việc cần làm | dynamic |
 | `/tracks`, `/tracks/[slug]` | Catalog, chi tiết track | server component + revalidate ngắn |
+| `/roadmap` | "Bản đồ học" (learning-hub#187, công khai): mọi chủ đề theo nhánh, quan hệ giữa chúng, trạng thái của thành viên, "Bạn đang ở" | server; `RoadmapCanvas` (client, nhỏ) chỉ đo vị trí thẻ và vẽ SVG đường nối từ `lg`. Điện thoại: mỗi nhánh một khối xếp dọc, quan hệ ghi bằng chữ trên thẻ (từ `lg` là `sr-only`); SVG `aria-hidden`; trạng thái có chữ + icon, không chỉ màu. Không dùng thư viện đồ thị (dagre/elkjs): hàng do API tính |
 | `/tracks/[slug]/setup`, `/tracks/[slug]/resources` | Trang "Cài đặt", "Tài liệu thêm" của track (tuỳ chọn, learning-hub#44) | server |
 | `/tracks/[slug]/glossary` | Trang "Từ vựng" của track: A–Z, ô tìm, anchor từng từ (tuỳ chọn, learning-hub#106) | server + ô tìm client |
 | `/tracks/[slug]/[module]` | Module | server |

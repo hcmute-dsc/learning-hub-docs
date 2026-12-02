@@ -24,6 +24,7 @@ learning-hub-track-sql-30-days/
 learning-hub-content/
   README.md  CONTRIBUTING.md  CODEOWNERS
   tracks.yaml                         # danh sách track: slug, repo, commit
+  roadmap.yaml                        # bản đồ học: nhánh, ô, quan hệ giữa các track (§3.11)
   .github/workflows/validate.yml      # tải mọi track ở commit đã ghim, validate cùng nhau
 ```
 
@@ -92,7 +93,7 @@ language: vi                         # *  vi | en
 level: beginner                      # *  beginner | intermediate | advanced
 estimatedHours: 30
 tags: [sql, postgresql, database]
-prerequisites: []                    # danh sách track slug khuyến nghị học trước
+prerequisites: []                    # track slug nên học trước; thành cạnh "cần học trước" trên bản đồ học (§3.11)
 outcomes:                            # *  "sau khi học xong bạn có thể…"
   - Viết truy vấn SELECT/JOIN/GROUP BY đúng và đọc được kế hoạch thực thi cơ bản
 maintainers: [github:tiennhm]        # * ít nhất 1 (xem Ownership)
@@ -360,6 +361,69 @@ Mỗi exercise có thể có file `mentor-notes.md` cạnh `statement.md` (giố
 - **Lưu ý: repo track công khai, nên ghi chú cũng công khai**: ai cũng đọc được trên GitHub. Hub chỉ ẩn ghi chú khỏi giao diện thành viên, **không** giữ bí mật. **Không đặt đáp án, lời giải hay test cần giấu ở đây**: chúng thuộc repo checker riêng tư (§3.6, §3.8). Ghi chú nên nói *cần xem gì*, không nói *đáp án là gì*.
 - Ví dụ: `content-example/tracks/git-github-basics/.../first-pull-request/mentor-notes.md` và bài mẫu trong `learning-hub-track-template`.
 
+### 3.11 Bản đồ học — `roadmap.yaml` trong registry (learning-hub#187)
+
+Trang [`/roadmap`](https://learn.hcmute-dsc.io.vn/roadmap) ("Bản đồ học", giống roadmap.sh) cho người học thấy:
+
+- mọi chủ đề của mọi track;
+- quan hệ giữa các chủ đề;
+- mình đang ở đâu trên bản đồ.
+
+Dữ liệu là `roadmap.yaml` ở **gốc registry** `learning-hub-content`, cạnh `tracks.yaml`. Bản đồ nối các track nằm ở nhiều repo khác nhau, nên không thuộc riêng track nào.
+
+```yaml
+lanes:                                 # *  các nhánh; màn hình rộng: mỗi nhánh một cột
+  - id: docker                         # *  kebab-case, duy nhất
+    title: "Docker"                    # *  ≤ 80 ký tự
+    summary: "Đóng gói ứng dụng…"      #    ≤ 300 ký tự, inline Markdown
+nodes:                                 # *  các ô; trong một nhánh, giữ thứ tự trong file
+  - id: docker-basics                  # *  kebab-case, duy nhất
+    lane: docker                       # *  id của một nhánh
+    track: docker-basics               #    cả track: title/summary/giờ học lấy từ track
+  - id: actions-docker-ci
+    lane: combined
+    track: actions-docker
+    module: actions-docker             #    một chương: `slug` trong module.yaml của track đó
+    title: "CI/CD với Docker"          #    ghi đè tên track/chương
+    summary: "…"                       #    ghi đè summary
+  - id: git-github
+    lane: ci
+    title: "Git và GitHub"             #    bắt buộc với planned
+    planned: true                      #    chưa có track: "Sắp có", không có link
+edges:
+  - { from: docker-basics, to: docker-intermediate, kind: prerequisite }  # cần học trước
+  - { from: actions-docker, to: docker-intermediate, kind: next }         # nên học tiếp
+  - { from: github-actions-basics, to: discord-webhook-automation, kind: optional }  # liên quan
+```
+
+Validator kiểm tra các luật sau (`@hub/content` `roadmap.ts`):
+
+- **Id:** `id` của nhánh và của ô là duy nhất. `lane` của ô phải có trong `lanes`.
+- **Ô:**
+  - Một ô hoặc có `track` (có thể thêm `module`), hoặc là `planned: true` kèm `title`; không được có cả hai.
+  - `track` phải có trong registry. `module` phải là slug của một chương trong track đó.
+  - Mỗi track có tối đa **một** ô "cả track". Số ô chương thì không giới hạn.
+- **Cạnh:** trỏ tới ô có thật, không tự trỏ vào chính nó, mỗi cặp ô chỉ nối một lần. Các cạnh **không được tạo vòng**.
+- **`prerequisites:` của `track.yaml`:**
+  - Tự thành cạnh `prerequisite` giữa hai ô "cả track", trừ khi file đã nối cặp đó.
+  - Slug không phải là track khác trong registry thì báo lỗi.
+- **Track chưa có ô:**
+  - Track **active** chưa có ô nào được tự thêm vào nhánh `other` ("Lộ trình khác"), xếp theo `position`. Vì vậy track mới không bao giờ thiếu trên bản đồ.
+  - File có thể tự khai báo nhánh `other` để đặt tên khác cho nhánh này.
+  - Không có `roadmap.yaml` thì mọi track nằm trong một nhánh "Các lộ trình".
+- **Hàng (row):** được tính sẵn, không dùng thư viện đồ thị. Một ô nằm dưới mọi ô có cạnh trỏ vào nó, và dưới ô đứng trước nó trong cùng nhánh.
+
+**Thêm, tách hoặc đổi tên track:** sửa `roadmap.yaml` trong cùng PR registry với `tracks.yaml`, không cần sửa code. CI `validate` của registry kiểm tra file này cùng mọi track ở commit đã ghim (`tools/assemble-registry.mjs` copy cả `roadmap.yaml`).
+
+**Sync và publish:**
+
+- Sync đọc file từ chính commit registry và lưu bản đồ đã resolve vào `content_versions.roadmap` (DATABASE).
+- `summary.roadmapChanged` cho biết bản đồ có khác bản đang live không.
+- Bản đồ lên site cùng lần publish. Rollback thì bản đồ cũng về theo.
+- Trên site, ô trỏ tới track hoặc chương đã lưu trữ hiện như `planned` (không có link).
+
+Ví dụ: `learning-hub/content-example/roadmap.yaml`.
+
 ## 4. Validation
 
 Validator/parser nằm trong monorepo ứng dụng, package **`@hub/content`** (`packages/content`), dùng **Zod** làm nguồn sự thật cho schema (JSON Schema trong `schema/` chỉ là tuỳ chọn/tương lai). Cùng một code chạy ở ba nơi:
@@ -377,6 +441,7 @@ Validator không dừng ở lỗi đầu tiên: trả về **toàn bộ** lỗi 
 | `slug` | track slug trùng trong repo; module/lesson/exercise slug trùng trong cùng cha | Đã làm |
 | Tham chiếu | module/lesson/exercise được liệt kê nhưng không tồn tại; `exercise.lesson` không phải lesson cùng module; `lesson.prerequisites` không trỏ tới lesson/exercise nào; `exercise.prerequisites` không trỏ tới exercise | Đã làm |
 | Prerequisite graph | đồ thị prerequisite của exercise có vòng (phải là DAG) | Đã làm |
+| Bản đồ học | `roadmap.yaml` sai luật §3.11: nhánh/ô trùng id, ô trỏ tới track hoặc chương không có, cạnh trỏ tới ô không có hoặc tạo vòng; `prerequisites:` của track trỏ tới track không có | Đã làm (learning-hub#187) |
 | File | file mồ côi (module/lesson/exercise có trong thư mục nhưng không được liệt kê); exercise thiếu `statement.md` | Đã làm |
 | Nội dung | Markdown > 200 KB; `<script>`, `<iframe>`, `javascript:`, thuộc tính sự kiện inline **ngoài khối code** | Đã làm |
 | Tab hệ điều hành | fence có `os=` với giá trị không phải `windows`/`macos`/`linux`; một hệ điều hành có hai khối trong cùng bộ tab (§3.3) | Đã làm |

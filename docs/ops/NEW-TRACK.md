@@ -144,6 +144,8 @@ Merge vào `main` của repo track **chưa** làm thay đổi site.
    ```
 
    Tiêu đề `<slug>: publish <7 ký tự đầu của commit>`. Thân PR liệt kê các PR của repo track từ lần publish trước.
+
+   Track mới: trong cùng PR, đặt track lên bản đồ học, tức thêm một ô vào `roadmap.yaml` (đúng nhánh, kèm cạnh "cần học trước" hay "nên học tiếp" nếu có; CONTENT-SPECIFICATION §3.11). Nếu quên, track vẫn hiện ở nhánh "Lộ trình khác" trên `/roadmap`.
 3. CI `validate` tải **mọi** track ở commit đã ghim và kiểm tra cùng nhau (trùng `uid` hay `slug` giữa các track, prerequisite sang track khác).
 4. Ban chủ nhiệm duyệt và squash merge.
 5. Admin vào **Quản trị → Nội dung**, bấm **Đồng bộ từ GitHub**, mở bản nháp và kiểm tra số Thêm / Sửa / Xóa khớp với các PR (track mới: chỉ có Thêm), rồi bấm **Publish**. Site đăng thông báo lên Discord.
@@ -169,6 +171,7 @@ Issue đề xuất chỉ chuyển Done khi track đã lên site.
 
 - [ ] Repo `learning-hub-track-<slug>` public, mentor có quyền Maintain, CI `validate` xanh trên `main`.
 - [ ] `tracks.yaml` trong learning-hub-content ghim đúng commit, CI xanh.
+- [ ] Track có ô trên bản đồ học (`roadmap.yaml`), nằm đúng nhánh.
 - [ ] Track đã publish, trang `/tracks/<slug>` mở được, dòng Nguồn đúng repo. Track có `docs/setup.md` thì tab **Cài đặt** mở được.
 - [ ] Issue đề xuất Done trên Project #1.
 
