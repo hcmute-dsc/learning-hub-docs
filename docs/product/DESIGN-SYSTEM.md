@@ -495,8 +495,13 @@ Chép phần liên quan vào PR và đánh dấu. Mẫu PR có mục "Theo DESIG
   - `window.confirm` trong `apps/web/src`;
   - emoji trong `apps/web/src/components`, trừ `components/achievements`;
   - import thư viện UI (`radix-ui`, `@radix-ui/*`, `primereact`, `antd`, `@mui/*`) ngoài `apps/web/src/components/ui/` (§6.0).
+  - màu Tailwind thô có số (`bg-red-50`, `text-gray-600`…) trong file `.ts`/`.tsx`: dùng token theo nghĩa (§2);
+  - mã màu viết tay trong class (`bg-[#123456]`);
+  - class `dark:` ngoài `components/ui/primitives`: token đã tự đổi theo theme;
+  - import `lucide-react` ngoài `components/ui`: dùng `<Icon name="…" />` (§5).
 
   Comment không bị tính.
+- **Luật ngắn cho người và AI agent:** [`apps/web/AGENTS.md`](https://github.com/hcmute-dsc/learning-hub/blob/main/apps/web/AGENTS.md) tóm tắt tài liệu này. Claude Code, Codex, Cursor và Copilot tự đọc file đó khi sửa code trong `apps/web`. Đổi luật ở đây thì sửa file đó trong cùng đợt.
 - **Baseline chỉ giảm.** Code cũ đang vi phạm nằm trong `scripts/ui-rules-baseline.json` (số lần theo từng file). Thêm vi phạm thì CI fail. Sửa bớt thì CI cũng fail, kèm lời nhắc chạy:
 
   ```bash
