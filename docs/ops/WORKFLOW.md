@@ -116,6 +116,14 @@ Chỉ làm một lần, hoặc khi tạo lại project. Ai có quyền admin pro
 
 **Giới hạn của gói Free:** mỗi workflow auto-add chỉ chọn được **1 repo**, và org gói Free chỉ có **1** workflow auto-add (nút *Duplicate workflow* báo "Maximum number of auto add workflows reached"). Vì vậy `learning-hub-content`, `learning-hub-docs` và mọi repo track (`learning-hub-track-<slug>`, có sẵn từ template) dùng GitHub Action riêng: `.github/workflows/add-to-project.yml` (dùng `actions/add-to-project`, đã ghim theo commit). Nó thêm mọi issue/PR mới vào project. Khi chưa cài GitHub App, job chỉ ghi chú và bỏ qua, không báo đỏ.
 
+**Tự điền Area:** auto-add và action trên chỉ **thêm** mục vào project, không điền field nào. Ngày 02/12/2026 có 134/507 mục không có Area (phần lớn là PR). Vì vậy workflow `Board fill` trong `learning-hub` (`.github/workflows/board-fill.yml`, script `scripts/board-fill-area.mjs`) chạy lúc 8 giờ sáng mỗi ngày và điền Area còn trống ([learning-hub#295](https://github.com/hcmute-dsc/learning-hub/issues/295)). Nó chọn theo thứ tự:
+
+1. Area của issue mà PR đóng (`Closes #`);
+2. theo repo: content và track là Content, docs là Docs;
+3. theo tiền tố tiêu đề PR của `learning-hub`: `Web:` là Frontend, `API:` là Backend, `Deploy:`/`CI:` là Ops.
+
+Mục không chọn được thì được liệt kê trong log để người điền. Job chỉ bắt chỗ sót: khi mở PR vẫn điền đủ field như [§1.1](#11-thông-tin-bắt-buộc-trên-mỗi-issue). Chạy tay: tab Actions → **Board fill** → *Run workflow* (có ô *dry-run* để chỉ xem trước).
+
 Action lấy token từ một **GitHub App của org**, không dùng token cá nhân. Trước đây job dùng token classic của một thành viên (`ADD_TO_PROJECT_PAT`), nên dùng chung giới hạn API với tài khoản đó: tài khoản gọi API nhiều thì job đỏ với lỗi `API rate limit already exceeded for user ID …` ([learning-hub-docs#8](https://github.com/hcmute-dsc/learning-hub-docs/issues/8)). GitHub App có giới hạn riêng, thuộc về org, không hết hạn và không phải tạo lại khi đổi người.
 
 **Cài GitHub App (một lần, owner của org làm):**
