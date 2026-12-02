@@ -319,6 +319,8 @@ Import thẳng từ file tương ứng, ví dụ `import { Dialog, DialogContent
 | Đang tải | `Skeleton` | Cùng kích thước với nội dung thật. Xem §7.5. |
 | Đường kẻ phân cách | `Separator` | |
 
+Primitive giữ các class `dark:` sẵn có của shadcn (ví dụ `dark:bg-input/30`) vì chúng chỉ dùng tên màu trong khối bridge; luật "không `dark:`" ở §10 áp cho component tự viết.
+
 Chữ mặc định đã là tiếng Việt ("Đóng", "Trang trước", "Phân trang"…). Khi thêm primitive mới thì dịch luôn các nhãn ẩn (`sr-only`, `aria-label`).
 
 Còn làm ở issue riêng: chuyển các hộp thoại tự viết (`components/admin/ConfirmDialog.tsx`, `RoadmapPanel`, `QaForms`…) sang `Dialog`, `AlertDialog` hoặc `Sheet`.
