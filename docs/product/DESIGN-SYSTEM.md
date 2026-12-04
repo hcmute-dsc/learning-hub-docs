@@ -181,6 +181,7 @@ Không dùng glow màu (`shadow-brand-*`) và không dùng bóng để trang tr�
 - Icon mặc định có `aria-hidden`: chữ bên cạnh mang nghĩa. Icon đứng một mình (nút chuông, nút đóng) phải có `label` hoặc nút chứa nó phải có `aria-label`.
 - Cỡ: `sm` (16px) cạnh `text-xs`/`text-sm`; `md` (20px) cạnh chữ thường; `lg` (32px) trong empty state. Màu lấy từ chữ (`currentColor`), nên đặt `text-success`… ở thẻ cha.
 - **Emoji chỉ dùng cho huy hiệu** (`components/achievements`, `achievements.ts`): đó là "phần thưởng". Ở mọi chỗ khác, emoji không được làm icon (CI chặn trong `components/`, §10). Ký tự chữ như `✓ → ↗ ©` không phải emoji, dùng được trong câu chữ.
+- **Lục giác của track** (`HexIcon`, luật trong `lib/track-icon.ts` `trackVisual`): màu và nhãn theo **chủ đề** (SQL `info`, Docker `warning`, Git `brand`…), còn **trình độ** viết bằng số dưới nhãn: `1` cơ bản, `2` trung cấp, `3` nâng cao (`level` trong `track.yaml`). Nhờ vậy các track cùng chủ đề vẫn một màu nhưng khác nhau bằng chữ, không chỉ bằng màu (learning-hub#317). Mọi chỗ hiện lục giác của track đều gọi `trackVisual`, không tự chọn nhãn hay màu.
 
 | Tên | Icon lucide | Nghĩa |
 | --- | --- | --- |
