@@ -127,6 +127,8 @@ Nền `soft` của theme tối là màu tone pha 15% trên `--surface`; `line` p
 
 Font: `font-sans` (font hệ thống) cho chữ; `font-mono` cho code, mã, slug và số đếm cần thẳng hàng. Độ rộng dòng đọc tối đa khoảng `max-w-3xl`.
 
+Nhãn kiểu dòng lệnh (`PromptLabel`, §6.9) cũng dùng `font-mono`, nhưng chỉ cho **nhãn ngắn** (breadcrumb, dòng trạng thái, số liệu). Đoạn văn, nội dung bài và đề bài luôn dùng `font-sans`.
+
 ### 3.2. Khoảng cách
 
 Theo lưới 4px của Tailwind. Chỉ dùng các bậc sau:
@@ -325,6 +327,20 @@ Primitive giữ các class `dark:` sẵn có của shadcn (ví dụ `dark:bg-inp
 Chữ mặc định đã là tiếng Việt ("Đóng", "Trang trước", "Phân trang"…). Khi thêm primitive mới thì dịch luôn các nhãn ẩn (`sr-only`, `aria-label`).
 
 Còn làm ở issue riêng: chuyển các hộp thoại tự viết (`components/admin/ConfirmDialog.tsx`, `RoadmapPanel`, `QaForms`…) sang `Dialog`, `AlertDialog` hoặc `Sheet`.
+
+### 6.9. `PromptLabel` và `PromptGlyph`
+
+Nhãn ngắn kiểu dòng lệnh, nối các trang trong với chất "terminal" của hero trang chủ ([learning-hub#318](https://github.com/hcmute-dsc/learning-hub/issues/318)). File `components/ui/PromptLabel.tsx`, helper thuần `prompt-label.ts`.
+
+- `PromptLabel`: props `symbol?` (`$` mặc định, `~/`, `/`, `>`), `className?`, `children`. Ví dụ `<PromptLabel className="muted">12 bài học, 8 bài tập</PromptLabel>` hiện `$ 12 bài học, 8 bài tập`.
+- `PromptGlyph`: chỉ ký hiệu, màu `text-brand`. Dùng khi tự ghép, như trong `Breadcrumbs`.
+- `Breadcrumbs prompt`: đường dẫn hiện dạng `~/Lộ trình/Tên track/Module $`. Đang dùng ở breadcrumb trang bài học, trang bài tập và header track; các trang khác giữ kiểu `›`.
+
+Quy tắc:
+
+- Ký hiệu (`$`, `~/`, `/`) luôn có `aria-hidden="true"`, để trình đọc màn hình chỉ đọc tên mục, không đọc "dollar", "tilde". Ý nghĩa phải nằm ở chữ, không nằm ở ký hiệu.
+- Chỉ cho nhãn ngắn một dòng. Không dùng cho đoạn văn, nút hay tiêu đề.
+- Nhãn dài tự xuống dòng (`break-words`), không tràn ngang ở 375px.
 
 ---
 
