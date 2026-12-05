@@ -145,7 +145,7 @@ Chuyển đổi: (1) tạo content repo, import sql-challenge, giữ site cũ; (
 
 ## ADR-11 — Chạy và chấm SQL trên trình duyệt bằng PGlite, hay chấm trên VPS, hay Docker local?
 
-**Đề xuất (chưa duyệt)** — epic hcmute-dsc/learning-hub#315 (E13 SQL checker), issue [#322](https://github.com/hcmute-dsc/learning-hub/issues/322). Người duyệt là Chủ nhiệm CLB. Các con số lấy từ spike đo trên một máy Windows (RAM 15 GB, đang chạy nhiều việc khác), bằng Node.js, **không** phải trình duyệt. Xem prototype [learning-hub `tools/pglite-spike/`](https://github.com/hcmute-dsc/learning-hub/tree/feat/322-pglite-spike/tools/pglite-spike) (PR liên kết trong phần Liên quan).
+**Đã duyệt** (5/12/2026, Chủ nhiệm CLB) — epic hcmute-dsc/learning-hub#315 (E13 SQL checker), issue [#322](https://github.com/hcmute-dsc/learning-hub/issues/322). Người duyệt là Chủ nhiệm CLB. Các con số lấy từ spike đo trên một máy Windows (RAM 15 GB, đang chạy nhiều việc khác), bằng Node.js, **không** phải trình duyệt. Xem prototype [learning-hub `tools/pglite-spike/`](https://github.com/hcmute-dsc/learning-hub/tree/feat/322-pglite-spike/tools/pglite-spike) (PR liên kết trong phần Liên quan).
 
 **Bối cảnh.** Học viên phải cài Docker (hoặc PostgreSQL) để làm 31 bài `self_check` của `sql-30-days`, rồi tự so kết quả với đáp án gập trong `statement.md`. Đây là rào cản lớn nhất khi bắt đầu, và không có phản hồi tự động. ADR-07 đã chọn chấm SQL trên VPS của CLB (`sql-checker`, MVP-Full) cho bài cần chấm. Câu hỏi còn lại: có thêm một khu "chạy thử" ngay trên trang bài tập bằng [PGlite](https://pglite.dev/) (PostgreSQL biên dịch sang WASM) hay không, và phần nào của việc chấm có thể đặt ở client.
 
