@@ -276,6 +276,9 @@ capstone: false            # true: dự án cuối khóa của track (chỉ type
 prerequisites:             # chỉ exercise, dạng <track>/<module>/<slug>; phải hoàn thành trước (DAG, không vòng)
   - sql-30-days/foundations/intro-check
 tags: [select, where]
+approaches:                # tuỳ chọn, tối đa 6 mục; cách giải "Đào sâu", xem 3.12
+  - slug: where-equals
+    title: Dùng dấu bằng (=)
 authors: [github:tiennhm]
 license: CC-BY-SA-4.0
 spec:                      # *  tuỳ theo type, xem 3.5
@@ -436,6 +439,20 @@ Validator kiểm tra các luật sau (`@hub/content` `roadmap.ts`):
 
 Ví dụ: `learning-hub/content-example/roadmap.yaml`.
 
+### 3.12 Đào sâu — `approaches/*.md` (learning-hub#324)
+Mỗi exercise có thể có thư mục `approaches/`: mỗi cách giải một file Markdown `<slug>.md` gồm ý tưởng, code và khi nào nên dùng (giống tab "Dig Deeper" của Exercism). File được khai báo trong `exercise.yaml` để giữ thứ tự hiển thị:
+
+```yaml
+approaches:                # tuỳ chọn, tối đa 6 mục
+  - slug: where-equals     # trùng tên file approaches/where-equals.md (kebab-case)
+    title: Dùng dấu bằng (=)
+```
+
+- Mỗi mục trong `approaches:` phải có file `approaches/<slug>.md` không rỗng; mỗi file trong `approaches/` phải được liệt kê; slug không trùng nhau.
+- File là Markdown thường, không có front matter, và tuân theo luật nội dung của §4 (không HTML thô, không script).
+- Trang bài tập có tab **"Đào sâu"**. Thành viên chỉ thấy tiêu đề và nội dung sau **lần nộp đầu tiên** (`canSeeApproaches` trong API); trước đó API chỉ gửi số lượng. Mentor và admin luôn xem được.
+- Repo nội dung là công khai, nên các file này cũng đọc được trên GitHub. Khóa trên giao diện chỉ là hướng dẫn học tập, giống ghi chú mentor (§3.10). Lời giải cần giấu hẳn thì đặt ở repo checker riêng tư (§3.8). "Đào sâu" khác "Lời giải tham khảo" (§3.8, mở khi bài đạt).
+
 ## 4. Validation
 
 Validator/parser nằm trong monorepo ứng dụng, package **`@hub/content`** (`packages/content`), dùng **Zod** làm nguồn sự thật cho schema (JSON Schema trong `schema/` chỉ là tuỳ chọn/tương lai). Cùng một code chạy ở ba nơi:
@@ -463,6 +480,7 @@ Validator không dừng ở lỗi đầu tiên: trả về **toàn bộ** lỗi 
 | Từ vựng | `glossary.yaml` sai schema hoặc rỗng; `term` trùng (không phân biệt hoa thường/dấu câu); `see:` trỏ tới từ không có hoặc tới chính nó; `terms:` của bài trỏ tới từ không có, liệt kê một từ hai lần, hoặc track không có `glossary.yaml` (§3.1c) | Đã làm |
 | Lời giải | `solution.md`/`solution/` nằm trong repo nội dung công khai; lời giải trong repo checker trùng hai exercise cùng slug; Markdown của lời giải vi phạm luật nội dung | Đã làm |
 | Ghi chú mentor | `mentor-notes.md` rỗng, có front matter, hoặc vi phạm luật Markdown (§3.10) | Đã làm |
+| Đào sâu | `approaches:` quá 6 mục hoặc trùng slug; mục không có file hoặc file rỗng; file trong `approaches/` không được liệt kê, tên không phải kebab-case `.md`, hoặc Markdown vi phạm luật nội dung (§3.12) | Đã làm (learning-hub#324) |
 | Tải file | `downloads` sai schema hoặc `slug` trùng; path có `..`, `.`, `\`, là đường dẫn tuyệt đối, không tồn tại (kể cả symlink) hoặc chứa `mentor-notes.md`; gói rỗng; file > 1 MB; gói > 10 MB hoặc > 200 file (§3.1d) | Đã làm |
 | Khóa tự nhiên (lúc sync/publish, cần DB) | item mới dùng lại khóa tự nhiên (cha + slug, hoặc track slug) của bản ghi đang có với `id` khác ⇒ thường do `uid` bị sửa | Đã làm (API) |
 | Link nội bộ | link hoặc ảnh tương đối trong `.md` của track (ngoài code) trỏ tới file/thư mục không có trong `tracks/<slug>/`; `#anchor` không khớp heading nào của trang đích (id tính như web, §3.1b). Báo kèm số dòng. Link ra ngoài `tracks/<slug>/` không kiểm | Đã làm (learning-hub#307) |
