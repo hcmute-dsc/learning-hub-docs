@@ -142,3 +142,64 @@ Chuyển đổi: (1) tạo content repo, import sql-challenge, giữ site cũ; (
 - Thêm repo cần quản lý: GitHub App `hcmute-dsc-learning-hub` phải được cài vào mỗi repo track mới (WORKFLOW §4).
 - Slug/uid trùng giữa các track và prerequisite chéo track chỉ được kiểm tra ở CI của registry, không ở repo track.
 - Lịch sử commit của track SQL được giữ khi chuyển sang `learning-hub-track-sql-30-days`; `uid` không đổi nên tiến độ học không mất.
+
+## ADR-11 — Chạy và chấm SQL trên trình duyệt bằng PGlite, hay chấm trên VPS, hay Docker local?
+
+**Đề xuất (chưa duyệt)** — epic hcmute-dsc/learning-hub#315 (E13 SQL checker), issue [#322](https://github.com/hcmute-dsc/learning-hub/issues/322). Người duyệt là Chủ nhiệm CLB. Các con số lấy từ spike đo trên một máy Windows (RAM 15 GB, đang chạy nhiều việc khác), bằng Node.js, **không** phải trình duyệt. Xem prototype [learning-hub `tools/pglite-spike/`](https://github.com/hcmute-dsc/learning-hub/tree/feat/322-pglite-spike/tools/pglite-spike) (PR liên kết trong phần Liên quan).
+
+**Bối cảnh.** Học viên phải cài Docker (hoặc PostgreSQL) để làm 31 bài `self_check` của `sql-30-days`, rồi tự so kết quả với đáp án gập trong `statement.md`. Đây là rào cản lớn nhất khi bắt đầu, và không có phản hồi tự động. ADR-07 đã chọn chấm SQL trên VPS của CLB (`sql-checker`, MVP-Full) cho bài cần chấm. Câu hỏi còn lại: có thêm một khu "chạy thử" ngay trên trang bài tập bằng [PGlite](https://pglite.dev/) (PostgreSQL biên dịch sang WASM) hay không, và phần nào của việc chấm có thể đặt ở client.
+
+**Các lựa chọn.**
+
+| | Cách | Ưu | Nhược |
+| --- | --- | --- | --- |
+| A | **PGlite trong trình duyệt** cho cả chạy và chấm (so với kết quả mong đợi ngay trên client) | Không cần server để chạy; phản hồi tức thì; không tốn tài nguyên VPS | **Lộ đáp án**: kết quả mong đợi phải có trên client, học viên đọc được trong mã nguồn trang; tải ~4,2 MiB (gzip, ước tính) cho mỗi lần mở; chưa đo trên điện thoại; không kiểm soát được môi trường (xem "Chưa biết") |
+| B | **Chạy trên trình duyệt chỉ để học thử; chấm trên VPS** (`sql-checker` của ADR-07 mục 2) | Đáp án nằm ở server (repo `learning-hub-checker`, private); trình duyệt không cần biết đáp án; một nguồn sự thật cho điểm | Hai môi trường (PGlite và PostgreSQL trên VPS) có thể lệch nhau; cần kiểm tra khớp; vẫn phải dựng `sql-checker` |
+| C | **Docker local** (cách hiện tại) | Đúng PostgreSQL 16; không cần thêm gì ở hub | Rào cản cài đặt lớn nhất; không có phản hồi tự động; không chấm được |
+| D | Chấm trên VPS, không có khu chạy trên trình duyệt | Đơn giản nhất cho chấm | Học viên vẫn phải có công cụ để thử truy vấn trước khi nộp |
+
+**Tiêu chí quyết định (decision drivers).**
+1. **Kích thước tải** và thời gian nạp trên máy yếu (điện thoại, laptop RAM thấp).
+2. **Độ khớp PostgreSQL 16** với track (`PostgreSQL 16` trong `setup/`, `ORDER BY`, kiểu `DATE`, `timezone`).
+3. **Chống gian lận:** đáp án hoặc kết quả mong đợi không được nằm ở client để chấm.
+4. **Loại bài nào chấm được** (xem bảng dưới).
+5. **Chi phí vận hành** và số người bảo trì (sinh viên).
+
+**Kết quả spike (đo thật, PGlite 0.2.17, server báo `PostgreSQL 16.4`).**
+
+| Chỉ số | Kết quả | Ghi chú |
+| --- | --- | --- |
+| Tạo instance + nạp schema + seed DSC Shop | ~2,5–3,0 s (3 lần, trung vị 2,6 s) | Các lần chạy khác trước đó dao động 1,0–5,4 s: máy đang thiếu RAM nên số liệu nhiễu |
+| Schema / seed | ~35–80 ms / ~20–65 ms | Phần lớn thời gian nằm ở tạo instance (nạp WASM + dữ liệu) |
+| Thời gian truy vấn (5 bài, trung vị 5 lần chạy) | 0,8–1,5 ms | Dữ liệu nhỏ (24 sản phẩm, 40 đơn, 60 dòng chi tiết) |
+| Kích thước file cần tải (ESM + WASM + data) | 13,3 MiB thô; ~4,2 MiB gzip (ước tính) | `postgres.wasm` 7,7 MiB, `postgres.data` 5,2 MiB; không tính extension tải theo nhu cầu |
+| Kết quả 5 bài SQL có sẵn | 5/5 khớp đáp án trong `statement.md` | Gồm SELECT, GROUP BY, JOIN, window function, CTE |
+
+**Quyết định đề xuất: B.** Trên trang bài tập: khu chạy trên trình duyệt (PGlite, nạp lười khi học viên bấm "Chạy") để thử truy vấn và xem kết quả, **không chấm ở đó**. Bài cần chấm gửi truy vấn tới `sql-checker` trên VPS (ADR-07 mục 2); đáp án và kết quả mong đợi nằm trong repo checker private. Docker local vẫn là đường dự phòng trong `docs/setup.md` của track. Không chọn A vì học viên đọc được kết quả mong đợi trong mã nguồn trang, và việc giấu nó sẽ đòi hỏi một lớp server ở mọi trường hợp. Không chọn D vì học viên vẫn cần chỗ thử truy vấn không cần cài đặt.
+
+**Loại bài chấm được (đề xuất).**
+
+| Loại | Chấm được? | Điều kiện |
+| --- | --- | --- |
+| SELECT / GROUP BY / JOIN / window / CTE, kết quả xác định | Có | So sánh tập dòng và tên cột; có thứ tự khi đáp án có `ORDER BY` |
+| Bài sửa dữ liệu (`INSERT`/`UPDATE`/`DELETE`, `insert-update-delete-exercises`) | Có, với điều kiện | Chạy trong `BEGIN … ROLLBACK` hoặc schema dùng một lần; so trạng thái bảng sau khi chạy |
+| Bài `self_check` về khái niệm, ví dụ "giải thích vì sao" | Không | Giữ `self_check` hoặc `quiz` |
+| Truy vấn có `now()`, `random()`, thứ tự không xác định | Không | Phải đổi đề để kết quả xác định |
+
+**Hệ quả.**
+- Thêm một bước vận hành: `sql-checker` và PostgreSQL riêng trên VPS (ADR-07 mục 2), kèm giới hạn `statement_timeout`, role chỉ đọc, không mạng ra ngoài.
+- Đáp án của các bài `self_check` hiện nay **đã công khai** trong repo track (`<details>` trong `statement.md`). Muốn chấm được bài nào, đáp án của bài đó phải chuyển sang `learning-hub-checker` (private), đúng nguyên tắc ADR-09. Trang bài vẫn có thể giữ phần giải thích.
+- Bundle PGlite (~4,2 MiB gzip) chỉ tải khi học viên mở khu chạy, không tải trên trang đọc bài.
+- Tài liệu `setup/` của track vẫn là nguồn dữ liệu duy nhất cho cả PGlite và `sql-checker`.
+
+**Chưa biết (chưa đo, chưa được kiểm chứng).**
+- **RAM và thời gian trên điện thoại và trình duyệt thật.** Spike này chạy Node, không có trình duyệt trên máy này. Không đo được thời gian tải qua mạng hay ảnh hưởng của cache.
+- **Khớp PostgreSQL 16:** chỉ xác nhận phiên bản server là 16.4 và 5 truy vấn cho cùng kết quả. Chưa thử extension, `COPY`, hàm locale, sắp xếp tiếng Việt (collation), hay các lỗi đặc thù (sai kiểu, timeout).
+- **Phiên bản PGlite mới hơn (0.3 trở lên) có dùng PostgreSQL khác không:** chưa kiểm tra. Spike ghim 0.2.17 để khớp PG16 của track.
+- **Giới hạn tài nguyên** của PGlite trong trình duyệt (bộ nhớ, thời gian khi có nhiều truy vấn lớn) và việc chặn truy vấn chậm ở client.
+
+**Câu hỏi mở cho người duyệt.**
+1. Chấp nhận cách B (chạy để học thử trên trình duyệt, chấm trên VPS) thay vì chấm ngay trên trình duyệt?
+2. Có chuyển đáp án của các bài `self_check` SQL sang `learning-hub-checker` (private) không, và theo thứ tự nào?
+3. Ngưỡng tải ~4,2 MiB gzip có chấp nhận được cho khu chạy (tải lười)? Có cần đo trên điện thoại trước khi duyệt không?
+4. Giữ PGlite 0.2.x (PG16) hay chấp nhận bản PostgreSQL khác của bản mới hơn?

@@ -334,6 +334,32 @@ spec:
 ### 3.6 Test cases (cho `code`)
 Test ẩn nằm trong `learning-hub-checker` (repo riêng, chỉ Ban kỹ thuật có quyền ghi) để thành viên không đọc/sửa được. Định dạng test do exercise quyết định (vd so sánh kết quả truy vấn với tập kỳ vọng); ví dụ test hiển thị công khai (2–3 ca) đặt trong `statement.md` hoặc `examples:` trong `exercise.yaml`. Tác giả content gửi test qua PR vào checker repo (review bởi CODEOWNERS), liên kết bằng `spec.checker.tests`.
 
+### 3.6b Bài SQL chấm được — đề xuất (learning-hub#322, ADR-11)
+
+> **Trạng thái: đề xuất, chưa chốt.** Chờ người duyệt ADR-11. Khi duyệt, mục này được chuyển thành quy định chính thức.
+
+Bài `code` có `runtime.language: sql` được chấm bằng `sql-checker` (ADR-07 mục 2) trên dataset DSC Shop của track (`setup/init/`). Đáp án **không** nằm trong `exercise.yaml` hay `statement.md`, vì cả hai đều công khai; đáp án nằm trong repo checker private, cùng nguyên tắc với test ẩn (§3.6).
+
+```yaml
+spec:
+  starterPath: select-where-basic       # như §3.5; học viên sửa solution.sql
+  checker:
+    kind: sql                           # đề xuất: sql-checker chấm bằng so kết quả
+    reference: exercises/sql-30-days/select-where-basic/reference.sql   # trong learning-hub-checker (private), KHÔNG có trong content repo
+    dataset: setup/init                 # schema + seed của track, nạp trước khi chấm
+    orderSensitive: auto                # auto: có ORDER BY trong reference.sql thì so theo thứ tự, không thì so như tập hợp
+  runtime: { language: sql, timeoutSeconds: 10 }   # SQL thường chạy dưới 1 giây; mặc định của §3.5 (120 s) là quá dài cho bài SQL
+  submit: { kind: github_pr, allowedPaths: ["solution.sql"] }
+```
+
+Quy tắc chấm (đề xuất):
+- **Chỉ đọc** theo mặc định: truy vấn chạy trong `BEGIN READ ONLY … ROLLBACK`. Bài sửa dữ liệu (`INSERT`/`UPDATE`/`DELETE`) khai báo `mutates: true` và chạy trong một schema dùng một lần, rồi so trạng thái bảng với `reference.sql`.
+- **So kết quả:** cùng số cột, cùng tên cột (tên alias), cùng số dòng, cùng giá trị từng ô. Số so theo giá trị (không so chuỗi), `NULL` chỉ khớp `NULL`.
+- **Giới hạn:** `statement_timeout`, số dòng và kích thước kết quả tối đa do `sql-checker` đặt (ARCHITECTURE §7); vượt giới hạn thì báo lỗi, không chấm.
+- Thông điệp phản hồi cho học viên chỉ nói cột/dòng nào lệch, không lộ đáp án.
+
+Bài không chấm được theo quy tắc trên (khái niệm, "giải thích vì sao", truy vấn không xác định) giữ `self_check` hoặc `quiz` (§3.5).
+
 ### 3.7 Hints (P2, learning-hub#46)
 Mỗi hint là một file `hints/NN.md` trong thư mục exercise: `01.md`, `02.md`… đánh số liên tục từ `01`, tối đa 10 hint. Thành viên mở **lần lượt** từng hint. Front matter không bắt buộc:
 
